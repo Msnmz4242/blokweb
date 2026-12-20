@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta name="darkreader-lock">
+    <script>
+      window.startLoad = Date.now()
+      // g663 fix: forbid change of string prototype
+      Object.defineProperty(String.prototype, 'format', {
+        writable: false,
+        configurable: false
+      });
+      Object.defineProperty(String.prototype, 'replaceAll', {
+        writable: false,
+        configurable: false
+      });
+    </script>
+    <script>
+      // some hosts forbid fetch() of data: URLs (content security policy): read those here instead
+      (function () {
+        var original = window.fetch
+        window.fetch = function (input, init) {
+          var url = typeof input === 'string' ? input : input instanceof URL ? input.href : input && input.url
+          if (typeof url !== 'string' || url.slice(0, 5) !== 'data:') return original.call(window, input, init)
+          try {
+            var comma = url.indexOf(',')
+            var meta = url.slice(5, comma)
+            var base64 = meta.slice(-7) === ';base64'
+            var text = base64 ? atob(url.slice(comma + 1)) : decodeURIComponent(url.slice(comma + 1))
+            var body = text
+            if (base64) {
+              body = new Uint8Array(text.length)
+              for (var i = 0; i < text.length; i++) body[i] = text.charCodeAt(i)
+            }
+            return Promise.resolve(new Response(body, { headers: { 'content-type': (base64 ? meta.slice(0, -7) : meta) || 'text/plain' } }))
+          } catch (err) {
+            return Promise.reject(err)
+          }
+        }
+      })()
+    </script>
+    <script>
+      // NextConsole: mount on <html lang="tr">, not <body> — body.rotated uses transform and breaks fixed UI.
+      (function () {
+        var root = document.createElement('div')
+        root.id = 'next-console-root'
+        document.documentElement.appendChild(root)
+      })()
+    </script>
+    <style>@font-face { font-family: yazi; src: url('./yazi.ttf') } html { background: #131117 }</style>
+    <!-- <script type="module">
+      window.loadPluginScript = async ({ pluginName, script }) => {
+        window.loadedPlugins[pluginName] = await import(script)
+      }
+    </script> -->
+    <title>BlokWeb</title>
+    <!--  -->
+    <meta name="description" content="Tarayıcıdan Java sunucularına bağlanan açık kaynak blok oyunu istemcisi. Mojang veya Microsoft ile bağlantısı yoktur.">
+    <meta name="date" content="2024-07-11" scheme="YYYY-MM-DD">
+    <meta name="language" content="Turkish">
+    <meta name="theme-color" content="#1d2733">
+    <meta name='viewport' content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'>
+    <meta property="og:title" content="BlokWeb" />
+    <meta property="og:type" content="website" />
+    <meta name="format-detection" content="telephone=no">
+  <meta charset="UTF-8"><link href="./static/css/835.bf18b4bb.css" rel="stylesheet"><link href="./static/css/index.db55b255.css" rel="stylesheet"><link rel="manifest" crossorigin="anonymous" href="manifest.json"><link rel="favicon" href="favicon.png"><link rel="icon" type="image/png" href="favicon.png"><meta property="og:image" content="favicon.png"></head>
+  <body>
+    <!-- #game-ui is moved into the canvas as one panel during VR sessions, keep in-game UI inside it -->
+    <div id="game-ui">
+      <div id="react-root"></div>
+      <div id="ui-root"></div>
+      <div id="ui-portals"></div>
+    </div>
+    <script>
+      // launcher (index.html) bu sayfayı bir çerçevede açar ve indirdiği betikleri verir; tek başına açılırsa launcher'a gidilir (#menu: eski menülerle açık kalır)
+      (function () {
+        var ust
+        try { ust = window.parent === window ? undefined : window.parent.blokweb } catch (err) {}
+        if (!ust && location.hash !== '#menu') { location.replace('./' + location.search); return }
+        var hata = function (yazi) { if (ust && !window.pageLoaded) ust.failed(yazi) }
+        addEventListener('error', function (e) { if (e.message) hata(e.message) })
+        var betikler = ["static/js/lib-polyfill.90033b4c.js","static/js/lib-react.2ae75c39.js","static/js/25.ffcbf6e9.js","static/js/835.87d5a137.js","static/js/index.8697e375.js","static/js/async/503.03080199.js","static/js/async/mc-data.447678e5.js"]
+        var ac = function () {
+          ac = function () {}
+          betikler.forEach(function (yol) {
+            var s = document.createElement('script')
+            s.async = false
+            s.src = ust && ust.file(yol) || './' + yol
+            s.onerror = function () { hata('Oyunun bir dosyası yüklenemedi. Sayfayı yenile.') }
+            document.body.appendChild(s)
+          })
+        }
+        // oyuncunun kendi Minecraft dosyasından kurduğu dokular (launcher/dokular.js); yoksa ya da kapalıysa sitenin kendi çizimleri
+        try {
+          if (JSON.parse(localStorage.getItem('blokweb') || '{}').doku === false) return ac()
+          var r = indexedDB.open('blokweb-doku', 1)
+          r.onupgradeneeded = function () { r.result.createObjectStore('resim') }
+          r.onerror = r.onblocked = function () { ac() }
+          r.onsuccess = function () {
+            var db = r.result, tx = db.transaction('resim'), d = tx.objectStore('resim'), ad = d.getAllKeys(), veri = d.getAll()
+            tx.onerror = tx.onabort = function () { ac() }
+            tx.oncomplete = function () {
+              var m = {}
+              ad.result.forEach(function (k, i) { m[k] = veri.result[i] })
+              if (m.kunye && m.kunye.duzen === '66d9dd8a1f') window.blokwebDoku = m
+              db.close()
+              ac()
+            }
+          }
+        } catch (err) { ac() }
+      })()
+    </script>
+  </body>
+</html>

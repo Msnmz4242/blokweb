@@ -1,0 +1,19 @@
+{
+    "name": "BlokWeb",
+    "short_name": "BlokWeb",
+    "scope": "./",
+    "start_url": "./",
+    "icons": [
+        {
+            "src": "favicon.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        }
+    ],
+    "background_color": "#1d2733",
+    "theme_color": "#1d2733",
+    "lang": "tr",
+    "orientation": "landscape",
+    "display": "standalone"
+}
