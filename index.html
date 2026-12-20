@@ -5,274 +5,263 @@
     <title>BlokWeb</title>
     <meta name="description" content="Tarayıcıda çalışan, sürümünü seçip oynadığın açık kaynak blok oyunu. Mojang veya Microsoft ile bağlantısı yoktur.">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#1c1c20">
+    <meta name="theme-color" content="#000000">
     <meta property="og:title" content="BlokWeb">
     <meta property="og:type" content="website">
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="manifest" href="manifest.json">
     <style>@font-face { font-family: Piksel; src: url('launcher/piksel-ext.woff2') format('woff2'); font-display: swap; unicode-range: U+0100-0130, U+0132-0151, U+0154-024F, U+1E00-1EFF, U+20A0-20AB, U+20AD-20CF }
 @font-face { font-family: Piksel; src: url('launcher/piksel.woff2') format('woff2'); font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212 }
-@font-face { font-family: Rubik; src: url('launcher/rubik-ext.woff2') format('woff2'); font-weight: 300 900; font-display: swap; unicode-range: U+0100-0130, U+0132-0151, U+0154-024F, U+1E00-1EFF, U+20A0-20AB, U+20AD-20CF }
-@font-face { font-family: Rubik; src: url('launcher/rubik.woff2') format('woff2'); font-weight: 300 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212 }
 
+/* Bütün ölçüler "arayüz pikseli" (--s) cinsindendir: düğme 200x20, yazı satırı 9 piksel. --s tam sayıda ekran pikselidir, çizimler bozulmaz (ana.js, olcekle) */
 :root {
-  --k: 32px;
-  --gok-ust: #86bfe4; --gok-alt: #cfe8f3; --ad-renk: #16324c;
-  --kirec: #f6f1e4; --kul: #c3bdb0; --derin: #26272d; --derin-acik: #34363e; --cizgi: #4b4e58;
-  --mesale: #ffc65c; --tehlike: #ff9d8a;
-  --mese: #b98f58; --mese-yazi: #2f1e0d;
-  --renk: #a9d2f7; --renk-yazi: #10202e;
-  --alt: 138px;
-  color-scheme: light;
+  --s: 2px; --yazi: calc(var(--s) * 13);
+  --kenar-ust: max(0px, env(safe-area-inset-top)); --kenar-alt: max(0px, env(safe-area-inset-bottom));
+  --kenar-sol: max(0px, env(safe-area-inset-left)); --kenar-sag: max(0px, env(safe-area-inset-right));
+  --soluk: #a8a8a8;
+  color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --gok-ust: #0d1730; --gok-alt: #2b406b; --ad-renk: #eef4ff; color-scheme: dark } }
-:root[data-theme=dark] { --gok-ust: #0d1730; --gok-alt: #2b406b; --ad-renk: #eef4ff; color-scheme: dark }
+.harfli { --yazi: calc(var(--s) * 10) }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent }
 html, body { height: 100%; margin: 0 }
-body { background: var(--derin); color: var(--kirec); font: 400 15px/1.45 Rubik, system-ui, sans-serif; overflow: hidden; -webkit-text-size-adjust: 100% }
-button, input, select { font: inherit; color: inherit }
-button { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; touch-action: manipulation }
-h1, h2, h3, p, ol, ul, dl, dd { margin: 0; padding: 0 }
-ol, ul { list-style: none }
+body { background: #10151f; color: #fff; font: 400 var(--yazi)/calc(var(--s) * 11) Piksel, system-ui, sans-serif; text-shadow: var(--s) var(--s) 0 #3f3f3f; overflow: hidden; -webkit-text-size-adjust: 100%; user-select: none; -webkit-user-select: none; -webkit-font-smoothing: none }
+.harfli body { font-family: Harf, Piksel, sans-serif }
+h1, h2, h3, p { margin: 0; font: inherit }
+button, input, select { font: inherit; color: inherit; text-shadow: inherit; border-radius: 0; margin: 0 }
+button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation }
+a { color: inherit }
+canvas, img { image-rendering: pixelated }
 [hidden] { display: none !important }
-:focus-visible { outline: 3px solid var(--mesale); outline-offset: 2px }
-canvas, .simge { image-rendering: pixelated }
-.piksel { font-family: Piksel, Rubik, sans-serif; font-weight: 400 }
 .gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 
-/* kaydırılan alan */
-.gorunum { position: absolute; inset: 0 0 calc(var(--alt) + env(safe-area-inset-bottom)); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #0006 transparent }
+/* ---- arkada dönen manzara */
+#arka { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(#6f9ff5, #b9d3fd 52%, #5d7d45 52%, #3d5a2c) }
+#arka canvas { width: 100%; height: 100%; display: block; image-rendering: auto; opacity: 0; transition: opacity .6s }
+#arka canvas.var { opacity: 1 }
+/* alt ekranlarda manzara durur ve bulanıklaşır */
+.icerde #arka, .pencereli #arka { filter: blur(calc(var(--s) * 2.5)); inset: calc(var(--s) * -6) }
+.oyunda #arka { display: none }
+#perde { position: fixed; inset: 0; background: linear-gradient(#0005, #0005), var(--g-zemin, linear-gradient(#0005, #0005)) 0 0 / calc(var(--s) * 32) auto; image-rendering: pixelated; visibility: hidden }
+.icerde #perde, .pencereli #perde { visibility: visible }
 
-/* gökyüzü ve yüzey */
-#gok { position: relative; height: calc(var(--k) * 5); background: linear-gradient(var(--gok-ust) 0 22%, color-mix(in srgb, var(--gok-ust) 66%, var(--gok-alt)) 22% 44%, color-mix(in srgb, var(--gok-ust) 33%, var(--gok-alt)) 44% 66%, var(--gok-alt) 66%); overflow: hidden }
-#gok canvas, .katman > canvas { position: absolute; left: 0; top: 0; display: block; pointer-events: none }
-#gok h1 { position: absolute; left: max(16px, calc(var(--kuyu) + 12px)); top: 14px; color: var(--ad-renk); font-size: 62px; line-height: 1 }
-#ad { position: absolute; bottom: calc(var(--k) + 14px); min-height: 40px; max-width: 46vw; padding: 0 12px; color: var(--mese-yazi); font-size: 26px; line-height: 38px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-#ad::before { content: ''; position: absolute; inset: -8px 0 }
+/* ---- düğme, sürgü, yazı alanı */
+.d { display: block; width: 100%; height: calc(var(--s) * 20); border: calc(var(--s) * 3) solid transparent; border-image: var(--g-dugme) 3 fill / calc(var(--s) * 3) / 0 repeat; image-rendering: pixelated; text-align: center; white-space: nowrap; overflow: hidden; line-height: calc(var(--s) * 13); text-decoration: none; padding: 0 var(--s) }
+.d:focus-visible, .d:active { border-image-source: var(--g-dugme_secili); outline: 0 }
+@media (hover: hover) { .d:hover { border-image-source: var(--g-dugme_secili) } }
+.d:disabled { border-image-source: var(--g-dugme_kapali); color: #a0a0a0; text-shadow: none; cursor: default }
+select.d { appearance: none; -webkit-appearance: none; text-align-last: center; background: none }
+select.d option { background: #222; color: #fff; text-shadow: none }
+.surgu { position: relative; display: block; height: calc(var(--s) * 20); border: calc(var(--s) * 3) solid transparent; border-image: var(--g-surgu) 3 fill / calc(var(--s) * 3) / 0 repeat; image-rendering: pixelated }
+.surgu span { position: relative; display: block; text-align: center; line-height: calc(var(--s) * 13); pointer-events: none; white-space: nowrap }
+.surgu input { position: absolute; left: calc(var(--s) * -3); top: calc(var(--s) * -3); width: calc(100% + var(--s) * 6); height: calc(var(--s) * 20); appearance: none; -webkit-appearance: none; background: none; touch-action: pan-y; cursor: pointer; outline: 0 }
+.surgu input::-webkit-slider-runnable-track { height: calc(var(--s) * 20); background: none }
+.surgu input::-webkit-slider-thumb { -webkit-appearance: none; width: calc(var(--s) * 8); height: calc(var(--s) * 20); background: var(--g-kol) 0 0 / 100% 100%; image-rendering: pixelated }
+.surgu input::-moz-range-track { height: calc(var(--s) * 20); background: none }
+.surgu input::-moz-range-thumb { width: calc(var(--s) * 8); height: calc(var(--s) * 20); border: 0; border-radius: 0; background: var(--g-kol) 0 0 / 100% 100%; image-rendering: pixelated }
+.surgu input:active::-webkit-slider-thumb, .surgu input:focus-visible::-webkit-slider-thumb { background-image: var(--g-kol_secili) }
+.alan { display: block; color: #d8d8d8 }
+.alan input { display: block; width: 100%; height: calc(var(--s) * 20); margin-top: calc(var(--s) * 2); padding: 0 calc(var(--s) * 3); border: var(--s) solid transparent; border-image: var(--g-alan) 1 fill / var(--s) / 0 stretch; background: none; color: #e0e0e0; outline: 0; image-rendering: pixelated; user-select: text; -webkit-user-select: text; font-size: max(16px, var(--yazi)) }
+.alan input:focus { border-image-source: var(--g-alan_secili) }
+.alan input::placeholder { color: #707070; opacity: 1 }
 
-/* katmanlar */
-.katman { position: relative; height: calc(var(--k) * 2); overflow: hidden; background: #17151b }
-.tunel { position: absolute; inset: 0; display: flex; align-items: center; padding: var(--k) 12px 0 calc(var(--kuyu) + var(--k) + 10px); gap: 12px; width: 100%; white-space: nowrap }
-.tunel b { font-size: 33px; line-height: 1; text-shadow: 0 2px 0 #0009 }
-.tunel span { max-width: calc(var(--tunel) - 130px); overflow: hidden; text-overflow: ellipsis; color: var(--kirec); opacity: .86; font-size: 14px; text-shadow: 0 1px 2px #000 }
-.katman[aria-current] .tunel { display: none }
-.magara { position: relative; padding: calc(var(--k) + 14px) 0 0 calc(var(--kuyu) + var(--k) + 10px); width: calc(var(--kuyu) + var(--k) + var(--tunel)); display: none }
-.katman[aria-current] .magara { display: flex; flex-direction: column; align-items: flex-start }
-.magara > * { transition: opacity .16s }
-.katman.aciliyor .magara > * { opacity: 0 }
-.tanit { padding-right: calc(var(--k) * 4 - 4px); min-height: calc(var(--k) * 4 - 14px); text-shadow: 0 1px 2px #000 }
-.tanit h2 { font-size: 64px; line-height: .8; text-shadow: 0 3px 0 #0008 }
-.tanit p { margin-top: 7px; line-height: 1.35; font-size: 14.5px }
-.tanit p + p { margin-top: 3px; color: var(--kul) }
-.bag { display: block; min-height: 36px; margin-top: 2px; text-align: left; font-size: 14.5px; color: var(--mesale); text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 2px #000 }
-.secenek { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding-right: 10px }
-.anahtar { display: inline-flex; background: #0c0b0fcc; box-shadow: 0 0 0 2px #0008; max-width: 100%; overflow: auto hidden; scrollbar-width: none }
-.anahtar button { min-height: 44px; padding: 0 13px; white-space: nowrap; color: var(--kul); text-align: center }
-.anahtar button[aria-pressed=true] { background: var(--renk); color: var(--renk-yazi); font-weight: 500 }
-.ayrinti { min-height: 44px; padding: 0 12px; background: #0c0b0fcc; box-shadow: 0 0 0 2px #0008; color: var(--kirec) }
-.alanlar { display: grid; gap: 10px; align-self: stretch; margin: 10px 14px 10px 0; padding: 12px; background: #0c0b0fd9 }
-/* sandıklar mağaranın tabanında durur */
-.sandiklar { display: flex; align-items: flex-end; max-width: calc(100% + 6px); margin: auto 0 0 -6px; padding-top: 10px; overflow: auto hidden; scrollbar-width: none; gap: 2px }
-.sandik { flex: none; width: 88px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; padding: 6px 4px 0; font-size: 13px; line-height: 1.2; text-shadow: 0 1px 2px #000; color: var(--kirec) }
-.sandik span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; margin-bottom: 5px }
-.sandik[aria-pressed=true] span { color: var(--mesale) }
-.sandik .simge { width: 48px; height: 48px; margin-bottom: -3px }
-.sandik .bos { display: grid; place-items: center; width: 42px; height: 39px; border: 3px dashed #ffffff8c; font-size: 34px; line-height: 1; margin-bottom: 0 }
-.sandik[aria-pressed=true] .bos { border-color: var(--mesale); color: var(--mesale) }
-.dip { padding: 18px 16px 22px calc(var(--kuyu) + var(--k) + 10px); color: var(--kul); font-size: 13px; background: #17151b }
+/* ---- ekran düzeni: başlık, liste ya da form, düğmeler */
+.ekran { position: fixed; inset: 0; display: flex; flex-direction: column; padding: var(--kenar-ust) var(--kenar-sag) var(--kenar-alt) var(--kenar-sol) }
+.ekran > header { flex: none; padding: calc(var(--s) * 11) calc(var(--s) * 8); text-align: center }
+.liste { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #c0c0c0 #000; background: var(--g-liste, linear-gradient(#0006, #0006)) 0 0 / calc(var(--s) * 32) auto; border: solid transparent; border-width: calc(var(--s) * 2) 0; image-rendering: pixelated; position: relative }
+.cizgi { flex: none; height: calc(var(--s) * 2); background: var(--g-ust_cizgi, linear-gradient(#fff3, #0008)) 0 0 / calc(var(--s) * 32) 100%; image-rendering: pixelated }
+.cizgi.alt { background-image: var(--g-alt_cizgi, linear-gradient(#0008, #fff3)) }
+.liste > .ic { margin: 0 auto; padding: calc(var(--s) * 2) calc(var(--s) * 4); max-width: calc(var(--s) * 290) }
+.liste .not { max-width: calc(var(--s) * 260); margin: calc(var(--s) * 6) auto calc(var(--s) * 10); padding: 0 calc(var(--s) * 8); color: #b8b8b8; text-align: center }
+.kayit { display: grid; grid-template-columns: calc(var(--s) * 32) minmax(0, 1fr); gap: calc(var(--s) * 4); width: 100%; height: calc(var(--s) * 38); padding: calc(var(--s) * 2); border: var(--s) solid transparent; text-align: left; align-items: start }
+.kayit[aria-selected=true] { background: #000; border-color: #808080 }
+.kayit:focus-visible { outline: 0; border-color: #fff }
+.kayit .resim { position: relative; width: calc(var(--s) * 32); height: calc(var(--s) * 32) }
+.kayit .resim > canvas, .kayit .resim > img { width: 100%; height: 100%; display: block }
+.kayit[aria-selected=true] .gir::after { content: ''; position: absolute; inset: 0; background: var(--g-gir) 0 0 / 100% 100%, #909090a0; image-rendering: pixelated }
+.kayit .yazi { min-width: 0; padding-top: var(--s) }
+.kayit .yazi > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: calc(var(--s) * 10) }
+.kayit .yazi > :not(:first-child) { color: var(--soluk) }
+.kayit .yazi > .uyari { color: #ff5555 }
+.kayit .ust { display: flex !important; gap: calc(var(--s) * 4) }
+.kayit .ust b { flex: 1; min-width: 0; font-weight: inherit; overflow: hidden; text-overflow: ellipsis }
+.kayit .ust span { color: var(--soluk) }
+.kayit .sinyal { flex: none; width: calc(var(--s) * 10); height: calc(var(--s) * 8); background: 0 0 / 100% 100%; image-rendering: pixelated }
+.altlik { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--s) * 4); width: 100%; max-width: calc(var(--s) * 216); margin: 0 auto; padding: calc(var(--s) * 8) calc(var(--s) * 8) calc(var(--s) * 8) }
+.altlik > .tam, .altlik > .son { grid-column: 1 / -1 }
+.form { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: calc(var(--s) * 4) calc(var(--s) * 8) }
+.form > div { display: grid; gap: calc(var(--s) * 6); max-width: calc(var(--s) * 200); margin: 0 auto }
+.form p { color: #d0d0d0; text-align: center }
+.form > .doku { margin: auto; align-content: center; max-width: calc(var(--s) * 220) }
+.form p.acik { color: #fff }
+.form .uyari { color: #ff5555; text-shadow: var(--s) var(--s) 0 #3f1515 }
+.form a:not(.d) { text-decoration: underline; color: #fff }
+.altlik .uyari, .ekran > .uyari { grid-column: 1 / -1; color: #ff5555; text-align: center }
 
-/* alt çubuk: ana kaya */
-#alt { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--alt) + env(safe-area-inset-bottom)); background: #1c1c20 var(--d-bedrock) repeat-x 0 0 / var(--k) var(--k); image-rendering: pixelated; padding: 14px max(14px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px, env(safe-area-inset-left)); display: flex; flex-direction: column; box-shadow: 0 -3px 0 #0006 }
-#basla { flex: none; height: 64px; width: 100%; max-width: 720px; margin: 0 auto; background: var(--renk); color: var(--renk-yazi); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; box-shadow: inset 4px 4px 0 #ffffff66, inset -4px -4px 0 #00000038, 0 0 0 3px #0b0a0d; position: relative }
-#basla:active { box-shadow: inset 4px 4px 0 #00000038, inset -4px -4px 0 #ffffff40, 0 0 0 3px #0b0a0d }
-#basla b { font-size: 38px; line-height: .8 }
-#basla span { font-size: 13px; line-height: 1.2; margin-top: 5px; max-width: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500 }
-#sekmeler { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); max-width: 720px; width: 100%; margin: 0 auto }
-#sekmeler button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12.5px; color: var(--kul); min-height: 56px }
-#sekmeler .simge { width: 24px; height: 24px; opacity: .75 }
-#sekmeler button[aria-current] { color: var(--mesale) }
-#sekmeler button[aria-current] .simge { opacity: 1 }
+/* ---- ana menü */
+#ana { align-items: center; justify-content: space-between }
+#ana .logo { position: relative; margin-top: calc(min(13vh, var(--s) * 60)); flex: none }
+#ana .logo canvas { display: block; width: calc(var(--s) * 168) }
+.sicrama { position: absolute; left: 100%; top: 88%; width: 0; display: flex; justify-content: center; white-space: nowrap; color: #ff0; text-shadow: var(--s) var(--s) 0 #3f3f00; transform: translateX(calc(var(--s) * -34)) rotate(-16deg) scale(var(--k, 1)); animation: zipla .5s ease-in-out infinite alternate; transform-origin: center }
+@keyframes zipla { to { transform: translateX(calc(var(--s) * -34)) rotate(-16deg) scale(calc(var(--k, 1) * 1.06)) } }
+#ana nav { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--s) * 4); width: min(calc(var(--s) * 200), calc(100vw - var(--s) * 20)); margin: auto 0 }
+#ana nav .d:not(.yarim) { grid-column: 1 / -1 }
+#ana nav .yarim { margin-top: calc(var(--s) * 8) }
+#ana footer { align-self: stretch; padding: 0 calc(var(--s) * 4) calc(var(--s) * 3); text-align: center }
+#ana footer p:first-child { text-align: left; margin-bottom: calc(var(--s) * 2) }
+#ana footer p:last-child { font-size: calc(var(--yazi) * .75); line-height: calc(var(--s) * 8.5) }
 
-/* odalar: dünyalar, sunucular, ayarlar */
-.oda { background: var(--derin) var(--d-duvar) 0 0 / var(--k) var(--k); image-rendering: pixelated }
-.oda > div { max-width: 720px; margin: 0 auto; padding: calc(22px + env(safe-area-inset-top)) 16px 32px; image-rendering: auto }
-.oda h2 { font-size: 46px; line-height: 1; margin-bottom: 8px }
-.oda h3 { font-size: 17px; font-weight: 600; line-height: 1.3 }
-.oda p { max-width: 60ch; color: var(--kirec) }
-.oda .soluk { color: var(--kul); font-size: 14px }
-.sira { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px }
-.dugme { min-height: 46px; padding: 0 16px; background: var(--derin-acik); box-shadow: inset 2px 2px 0 #ffffff24, inset -2px -2px 0 #0000004d, 0 0 0 2px #0b0a0d; font-weight: 500; text-align: center }
-.dugme.ana { background: var(--renk); color: var(--renk-yazi) }
-.dugme.tehlike { color: var(--tehlike) }
-.dugme:disabled { opacity: .5 }
-a.dugme { display: inline-flex; align-items: center; text-decoration: none; color: inherit }
-.liste { margin-top: 18px; display: grid; gap: 3px }
-.satir { background: #15141ae0 }
-.satir > button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 10px 12px }
-.satir .simge { flex: none; width: 48px; height: 48px }
-.satir .bilgi { min-width: 0; flex: 1 }
-.satir h3 { overflow-wrap: anywhere }
-.satir .sira { margin: 0; padding: 2px 12px 14px }
+/* ---- kurulum: dokular inmeden oyuna girilmez */
+.orta { flex: 1; min-height: 0; overflow: hidden auto; display: flex; padding: 0 calc(var(--s) * 10) calc(var(--s) * 12) }
+.doku { display: grid; gap: calc(var(--s) * 7); width: 100%; max-width: calc(var(--s) * 220); margin: auto }
+.doku p { text-align: center }
+.doku .soluk { color: #c0c0c0 }
+.doku a { color: #fff }
+.doku .uyari { color: #ff5555 }
+.cubuk { height: calc(var(--s) * 10); border: var(--s) solid #fff; padding: var(--s); background: #000 }
+.cubuk i { display: block; height: 100%; width: 0; background: #fff }
 
-.alan { display: grid; gap: 5px }
-.alan > span { font-weight: 500 }
-.alan input:not([type=range]), .alan select { height: 46px; width: 100%; min-width: 0; padding: 0 12px; font-size: 16px; background: #0e0d11; border: 2px solid var(--cizgi); border-radius: 0; color: var(--kirec) }
-.alan input:focus-visible, .alan select:focus-visible { outline-offset: 0 }
-.alan input::placeholder { color: #a19c92 }
-.kaydirma { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; padding: 14px 0; border-bottom: 2px solid #ffffff14 }
-.kaydirma output { font-size: 26px; min-width: 3ch; text-align: right }
-.kaydirma input { grid-column: 1 / -1; width: 100%; height: 34px; margin: 0; background: none; -webkit-appearance: none; appearance: none; touch-action: pan-y }
-.kaydirma input::-webkit-slider-runnable-track { height: 12px; background: linear-gradient(to right, var(--mesale) var(--dolu), #0e0d11 0); box-shadow: 0 0 0 2px #0b0a0d }
-.kaydirma input::-moz-range-track { height: 12px; background: linear-gradient(to right, var(--mesale) var(--dolu), #0e0d11 0) }
-.kaydirma input::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 32px; margin-top: -10px; background: #d9d3c6; box-shadow: inset 2px 2px 0 #fff, inset -2px -2px 0 #0000004d, 0 0 0 2px #0b0a0d }
-.kaydirma input::-moz-range-thumb { width: 20px; height: 32px; border: 0; border-radius: 0; background: #d9d3c6; box-shadow: inset 2px 2px 0 #fff, inset -2px -2px 0 #0000004d }
+/* ---- pencere: onay ve kısa formlar */
+dialog { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: hidden auto }
+dialog::backdrop { background: none }
+/* pencere kendi başına bir ekrandır: arkadaki ekran görünmez, yalnız manzara kalır */
+.pencereli #launcher { visibility: hidden }
+dialog form { display: grid; gap: calc(var(--s) * 8); align-content: center; min-height: 100%; width: 100%; max-width: calc(var(--s) * 220); margin: 0 auto; padding: calc(var(--s) * 12) calc(var(--s) * 10) }
+dialog h2, dialog p { text-align: center; overflow-wrap: anywhere; white-space: pre-line }
+dialog p { color: #d0d0d0 }
+dialog .sira { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--s) * 4) }
+dialog .sira > :only-child { grid-column: 1 / -1 }
+dialog .hata { color: #ff5555 }
 
-/* pencereler */
-dialog { width: min(440px, calc(100vw - 28px)); max-height: calc(100dvh - 40px); padding: 20px; border: 0; background: var(--derin); color: var(--kirec); box-shadow: inset 3px 3px 0 #ffffff1f, inset -3px -3px 0 #0006, 0 0 0 3px #0b0a0d }
-dialog::backdrop { background: #07060abf }
-dialog h2 { font-size: 37px; line-height: .95; margin-bottom: 10px }
-dialog form { display: grid; gap: 14px }
-dialog p { overflow-wrap: anywhere; white-space: pre-line }
-dialog .sira { justify-content: flex-end; margin-top: 4px }
-
-/* yükleme */
-#yukleme { position: fixed; inset: 0; z-index: 5; background: #131117; display: flex; flex-direction: column; overflow: hidden; transition: opacity .25s }
-#tunel { position: relative; flex: none; overflow: hidden }
-#tunel .on { position: absolute; left: 0; right: 0; overflow: hidden; transform: translateX(var(--yer, 0)); transition: transform .5s linear; box-shadow: inset 2px 0 0 #00000080 }
-#tunel .on > div { position: absolute; inset: 0; transform: translateX(calc(var(--yer, 0px) * -1)); transition: transform .5s linear }
-#tunel .kazici { position: absolute; left: -33px; width: 16px; height: 64px; transform: translateX(var(--yer, 0)); transition: transform .5s linear }
-#tunel .kazici > canvas { position: absolute; left: 0; top: 0; width: 16px; height: 64px }
-#tunel .kol { position: absolute; left: -4px; top: 8px; width: 48px; height: 48px; transform-origin: 12px 10px; animation: kaz .64s steps(5, jump-none) infinite alternate }
-#tunel .kol canvas { width: 48px; height: 48px; display: block }
-@keyframes kaz { from { transform: rotate(-52deg) } to { transform: rotate(16deg) } }
-#yukleme.hatali .kol { animation: none }
-#yukleme > .yazi { padding: 22px 20px calc(20px + env(safe-area-inset-bottom)); max-width: 560px; width: 100%; margin: 0 auto }
-#yukleme h2 { font-size: 42px; line-height: .95 }
-#yukleme .durum { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; color: var(--kul); font-variant-numeric: tabular-nums }
-#yukleme .ipucu { margin: 22px 0; min-height: 3em; max-width: 46ch; white-space: pre-line; overflow-wrap: anywhere }
+/* ---- oyun açılırken */
+#yukleme { position: fixed; inset: 0; z-index: 5; display: flex; background: #000 var(--g-toprak) 0 0 / calc(var(--s) * 32) auto; image-rendering: pixelated; transition: opacity .25s }
+#yukleme .kutu { width: 100%; max-width: calc(var(--s) * 220); margin: auto; padding: calc(var(--s) * 10); text-align: center }
+#yukleme .durum { margin: calc(var(--s) * 10) 0 calc(var(--s) * 4); color: var(--soluk); min-height: calc(var(--s) * 11) }
+#yukleme .ipucu { margin: calc(var(--s) * 14) 0; min-height: calc(var(--s) * 33); color: var(--soluk); white-space: pre-line; overflow-wrap: anywhere }
+#yukleme .sira { display: grid; gap: calc(var(--s) * 4); max-width: calc(var(--s) * 150); margin: 0 auto }
+#yukleme.hatali .cubuk, #yukleme.hatali .durum { display: none }
 #yukleme.bitti { opacity: 0; pointer-events: none }
-#oyun { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 4; background: #131117 }
+#oyun { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 4; background: #000 }
 
-/* yan çevrilmiş telefon ve geniş ekran */
-@media (min-width: 700px) {
-  :root { --alt: 84px }
-  #alt { flex-direction: row; align-items: center; gap: 18px; padding-top: 12px; justify-content: center }
-  #basla { order: 2; width: 320px; margin: 0; height: 58px }
-  #sekmeler { flex: 0 1 400px; margin: 0; height: 100% }
-  .magara { display: none; grid-template: auto auto 1fr / minmax(220px, 1fr) minmax(250px, 1.6fr); column-gap: 20px; padding-right: calc(var(--k) * 4 + 6px); min-height: calc(var(--k) * 6) }
-  .katman[aria-current] .magara { display: grid }
-  .tanit { padding-right: 0; min-height: 0; grid-area: 1 / 1 / -1 / 2 }
-  .secenek { margin-top: 0; padding-right: 0; margin-bottom: 8px; grid-area: 1 / 2 }
-  .alanlar { margin: 0 0 10px; grid-area: 2 / 2 }
-  .sandiklar { align-self: end; grid-area: 3 / 2 }
+/* ---- yan çevrilmiş telefon ve geniş ekran */
+@media (min-aspect-ratio: 1) {
+  .altlik { grid-template-columns: repeat(4, 1fr); max-width: calc(var(--s) * 320) }
+  .altlik > .tam, .altlik > .iki { grid-column: span 2 }
+  .altlik > .son { grid-column: auto }
+  .altlik > :only-child { grid-column: 2 / span 2 }
+  .altlik:has(> :nth-child(8)) { grid-template-columns: 1fr 1fr 1.25fr 1fr 1fr; max-width: calc(var(--s) * 440) }
+  .altlik > .son:nth-child(8) { grid-column: span 2 }
+  .form > .ikili { grid-template-columns: 1fr 1fr; max-width: calc(var(--s) * 320) }
+  .form > .ikili > .tam { grid-column: 1 / -1 }
+  #ana footer { display: flex; justify-content: space-between; gap: calc(var(--s) * 10); align-items: end }
+  #ana footer p:first-child { margin: 0 }
+  #ana footer p:last-child { text-align: right }
 }
-@media (min-width: 700px) and (max-height: 520px) {
-  #gok { height: calc(var(--k) * 3) }
-  #gok h1 { font-size: 48px; top: 8px }
-  :root { --alt: 72px }
-  #alt { padding-top: 8px }
-  #basla { height: 52px }
-  #basla b { font-size: 33px }
-  #yukleme .ipucu { margin: 10px 0 12px; min-height: 0 }
-  #yukleme > .yazi { padding-top: 14px }
-  dialog { width: min(660px, calc(100vw - 28px)); max-height: calc(100dvh - 20px); padding: 16px 18px }
-  dialog form { grid-template-columns: 1fr 1fr; gap: 12px 16px }
-  dialog form > :not(.alan) { grid-column: 1 / -1 }
-  dialog h2 { margin-bottom: 0 }
+@media (min-aspect-ratio: 1) and (max-height: 520px) {
+  .ekran > header { padding: calc(var(--s) * 6) 0 }
+  .altlik { padding: calc(var(--s) * 5) }
+  #ana .logo { margin-top: calc(var(--s) * 10) }
+  #ana nav .yarim { margin-top: calc(var(--s) * 4) }
+  #yukleme .ipucu { margin: calc(var(--s) * 8) 0; min-height: calc(var(--s) * 22) }
+  dialog form { gap: calc(var(--s) * 5); padding: calc(var(--s) * 6) }
 }
-@media (max-width: 345px) { .tanit h2 { font-size: 54px } #gok h1 { font-size: 50px } }
-@media (prefers-reduced-motion: reduce) { *, ::backdrop { transition: none !important; animation: none !important } }
-
-/* Minecraft dokuları */
-.doku .sira { align-items: stretch; justify-content: flex-start }
-.doku > p + p { margin-top: 12px }
-.doku > .sira { margin-top: 14px }
-.doku a { color: var(--mesale); text-underline-offset: 3px }
-.doku .anahtar button { min-height: 46px }
-.cubuk { height: 14px; margin: 12px 0 4px; background: #0c0b0f; box-shadow: 0 0 0 2px #0b0a0d }
-.cubuk i { display: block; height: 100%; width: 0; background: var(--renk) }
+@media (prefers-reduced-motion: reduce) { .sicrama { animation: none } * { transition: none !important } }
 </style>
   </head>
   <body>
-    <div id="launcher">
-      <main>
-        <div id="oyna" class="gorunum">
-          <header id="gok">
-            <canvas aria-hidden="true"></canvas>
-            <h1 class="piksel">BlokWeb</h1>
-            <button type="button" id="ad" class="piksel"></button>
-          </header>
-          <ol id="katmanlar" aria-label="Sürümler, yeniden eskiye"></ol>
-          <p class="dip">Resmî bir Minecraft ürünü değildir. Mojang ya da Microsoft ile bağlantısı yoktur.</p>
-        </div>
-        <div id="dunyalar" class="gorunum oda" hidden><div></div></div>
-        <div id="sunucular" class="gorunum oda" hidden><div></div></div>
-        <div id="ayarlar" class="gorunum oda" hidden><div></div></div>
-      </main>
-      <div id="alt">
-        <button type="button" id="basla"><b class="piksel">Oyna</b><span></span></button>
-        <nav id="sekmeler" aria-label="Bölümler">
-          <button type="button" data-sekme="oyna" data-simge="kazma" aria-current="page">Oyna</button>
-          <button type="button" data-sekme="dunyalar" data-simge="sandik">Dünyalar</button>
-          <button type="button" data-sekme="sunucular" data-simge="pusula">Sunucular</button>
-          <button type="button" data-sekme="ayarlar" data-simge="ayar">Ayarlar</button>
+    <div id="arka" aria-hidden="true"><canvas></canvas></div>
+    <div id="perde" aria-hidden="true"></div>
+
+    <main id="launcher">
+      <section id="kurulum" class="ekran" hidden>
+        <header><h1>Minecraft Dokuları</h1></header>
+        <div class="orta"></div>
+      </section>
+
+      <section id="ana" class="ekran" hidden>
+        <div class="logo"><canvas role="img" aria-label="BlokWeb"></canvas><p class="sicrama" aria-hidden="true"></p></div>
+        <nav>
+          <button type="button" class="d" data-ac="dunyalar">Tek Oyunculu</button>
+          <button type="button" class="d" data-ac="sunucular">Çok Oyunculu</button>
+          <button type="button" class="d" data-ac="surumler" id="surum"></button>
+          <button type="button" class="d yarim" data-ac="secenekler">Seçenekler...</button>
+          <button type="button" class="d yarim" id="ad"></button>
         </nav>
-      </div>
-    </div>
+        <footer><p>BlokWeb</p><p>Resmî bir Minecraft ürünü değildir. Mojang ya da Microsoft ile bağlantısı yoktur.</p></footer>
+      </section>
+
+      <section id="dunyalar" class="ekran" hidden></section>
+      <section id="yeni" class="ekran" hidden></section>
+      <section id="dunya" class="ekran" hidden></section>
+      <section id="sunucular" class="ekran" hidden></section>
+      <section id="surumler" class="ekran" hidden></section>
+      <section id="secenekler" class="ekran" hidden></section>
+      <section id="dokular" class="ekran" hidden></section>
+    </main>
+
     <div id="yukleme" hidden>
-      <div id="tunel" aria-hidden="true"></div>
-      <div class="yazi">
-        <h2 class="piksel" role="status"></h2>
-        <p class="durum"><span class="sol"></span><span class="sag"></span></p>
+      <div class="kutu">
+        <h2 role="status"></h2>
+        <p class="durum"><span class="sol"></span> <span class="sag"></span></p>
+        <div class="cubuk"><i></i></div>
         <p class="ipucu"></p>
         <div class="sira">
-          <button type="button" id="tekrar" class="dugme ana" hidden>Tekrar dene</button>
-          <button type="button" id="vazgec" class="dugme">Vazgeç</button>
+          <button type="button" id="tekrar" class="d" hidden>Tekrar Dene</button>
+          <button type="button" id="vazgec" class="d">Vazgeç</button>
         </div>
       </div>
     </div>
     <script>(() => {
 'use strict'
 const ATLASLAR = {"blocksAtlasLatest":"static/image/blocksAtlasLatest.9b402ef8.png","blocksAtlasLegacy":"static/image/blocksAtlasLegacy.d7f25080.png","itemsAtlasLatest":"static/image/itemsAtlasLatest.fe2aacce.png","itemsAtlasLegacy":"static/image/itemsAtlasLegacy.675287e7.png","blocksAnimationsAtlas":"static/image/blocksAnimationsAtlas.9b2bf8a8.png"}
-const DOKU_DUZENI = "66d9dd8a1f"
-const KAROLAR = ["packed_ice_bricks","snow_bricks","packed_ice","blue_ice","chiseled_packed_ice","chiseled_soulshale","red_poplar_leaves","orange_poplar_leaves","yellow_poplar_leaves","poplar_log","poplar_planks","cinnabar_bricks","cinnabar","chiseled_cinnabar","sulfur_bricks","sulfur","potent_sulfur","dirt","coarse_dirt","podzol_top","rooted_dirt","golden_dandelion","copper_block","cut_copper","exposed_cut_copper","weathered_cut_copper","oxidized_cut_copper","chiseled_copper","copper_bulb","resin_bricks","chiseled_resin_bricks","pale_oak_planks","pale_moss_block","cherry_planks","cherry_leaves","cherry_log","bamboo_planks","sculk","mud_bricks","mud","mangrove_planks","stone","deepslate","deepslate_diamond_ore","diamond_ore","gold_ore","iron_ore","emerald_ore","redstone_ore","lapis_ore","coal_ore","amethyst_block","budding_amethyst","calcite","tuff","moss_block","netherrack","crimson_nylium","crimson_planks","warped_planks","blackstone","gilded_blackstone","ancient_debris_side","lava_still","honeycomb_block","honey_block_top","bee_nest_front","beehive_front","barrel_top","barrel_side","loom_front","bookshelf","brain_coral_block","tube_coral_block","fire_coral_block","horn_coral_block","bubble_coral_block","sea_lantern","white_glazed_terracotta","orange_glazed_terracotta","blue_glazed_terracotta","cyan_glazed_terracotta","yellow_glazed_terracotta","red_glazed_terracotta","lime_glazed_terracotta","purpur_block","purpur_pillar","end_stone_bricks","end_stone","prismarine_bricks","dark_prismarine","prismarine","slime_block","granite","diorite","red_sandstone","bedrock","snow","grass_block_snow","spruce_log","spruce_leaves","spruce_planks","oak_planks","torch","ladder","cobblestone","gravel","oak_log","hanging_roots","bone_block_side","kazma","tabela","pusula","ayar","etiket","harita","fener","sandik","sandik_acik"]
-const KARO_YERI = {"packed_ice_bricks":["blocksAtlasLatest",416,816],"snow_bricks":["blocksAtlasLatest",416,880],"packed_ice":["blocksAtlasLatest",896,464],"blue_ice":["blocksAtlasLatest",768,368],"chiseled_packed_ice":["blocksAtlasLatest",416,640],"chiseled_soulshale":["blocksAtlasLatest",416,656],"red_poplar_leaves":["blocksAtlasLatest",400,896],"orange_poplar_leaves":["blocksAtlasLatest",400,720],"yellow_poplar_leaves":["blocksAtlasLatest",416,528],"poplar_log":["blocksAtlasLatest",400,784],"poplar_planks":["blocksAtlasLatest",400,816],"cinnabar_bricks":["blocksAtlasLatest",336,608],"cinnabar":["blocksAtlasLatest",336,592],"chiseled_cinnabar":["blocksAtlasLatest",336,560],"sulfur_bricks":["blocksAtlasLatest",384,640],"sulfur":["blocksAtlasLatest",384,624],"potent_sulfur":["blocksAtlasLatest",368,832],"dirt":["blocksAtlasLatest",848,128],"coarse_dirt":["blocksAtlasLatest",864,272],"podzol_top":["blocksAtlasLatest",608,480],"rooted_dirt":["blocksAtlasLatest",160,560],"golden_dandelion":["blocksAtlasLatest",320,560],"copper_block":["blocksAtlasLatest",112,848],"cut_copper":["blocksAtlasLatest",112,912],"exposed_cut_copper":["blocksAtlasLatest",128,704],"weathered_cut_copper":["blocksAtlasLatest",160,832],"oxidized_cut_copper":["blocksAtlasLatest",144,624],"chiseled_copper":["blocksAtlasLatest",224,640],"copper_bulb":["blocksAtlasLatest",224,720],"resin_bricks":["blocksAtlasLatest",272,864],"chiseled_resin_bricks":["blocksAtlasLatest",272,784],"pale_oak_planks":["blocksAtlasLatest",272,704],"pale_moss_block":["blocksAtlasLatest",272,560],"cherry_planks":["blocksAtlasLatest",192,880],"cherry_leaves":["blocksAtlasLatest",192,832],"cherry_log":["blocksAtlasLatest",192,848],"bamboo_planks":["blocksAtlasLatest",192,672],"sculk":["blocksAtlasLatest",176,784],"mud_bricks":["blocksAtlasLatest",176,608],"mud":["blocksAtlasLatest",176,592],"mangrove_planks":["blocksAtlasLatest",160,1008],"stone":["blocksAtlasLatest",672,256],"deepslate":["blocksAtlasLatest",112,960],"deepslate_diamond_ore":["blocksAtlasLatest",128,512],"diamond_ore":["blocksAtlasLatest",832,128],"gold_ore":["blocksAtlasLatest",784,176],"iron_ore":["blocksAtlasLatest",784,192],"emerald_ore":["blocksAtlasLatest",768,144],"redstone_ore":["blocksAtlasLatest",848,240],"lapis_ore":["blocksAtlasLatest",880,192],"coal_ore":["blocksAtlasLatest",928,112],"amethyst_block":["blocksAtlasLatest",96,944],"budding_amethyst":["blocksAtlasLatest",112,688],"calcite":["blocksAtlasLatest",112,704],"tuff":["blocksAtlasLatest",160,800],"moss_block":["blocksAtlasLatest",144,560],"netherrack":["blocksAtlasLatest",576,224],"crimson_nylium":["blocksAtlasLatest",80,512],"crimson_planks":["blocksAtlasLatest",80,544],"warped_planks":["blocksAtlasLatest",96,800],"blackstone":["blocksAtlasLatest",64,864],"gilded_blackstone":["blocksAtlasLatest",80,656],"ancient_debris_side":["blocksAtlasLatest",64,800],"lava_still":["blocksAtlasLatest",912,192],"honeycomb_block":["blocksAtlasLatest",64,784],"honey_block_top":["blocksAtlasLatest",64,768],"bee_nest_front":["blocksAtlasLatest",64,608],"beehive_front":["blocksAtlasLatest",64,688],"barrel_top":["blocksAtlasLatest",32,592],"barrel_side":["blocksAtlasLatest",32,576],"loom_front":["blocksAtlasLatest",48,688],"bookshelf":["blocksAtlasLatest",592,112],"brain_coral_block":["blocksAtlasLatest",896,368],"tube_coral_block":["blocksAtlasLatest",0,928],"fire_coral_block":["blocksAtlasLatest",688,416],"horn_coral_block":["blocksAtlasLatest",592,432],"bubble_coral_block":["blocksAtlasLatest",608,384],"sea_lantern":["blocksAtlasLatest",688,288],"white_glazed_terracotta":["blocksAtlasLatest",16,672],"orange_glazed_terracotta":["blocksAtlasLatest",768,464],"blue_glazed_terracotta":["blocksAtlasLatest",752,368],"cyan_glazed_terracotta":["blocksAtlasLatest",992,384],"yellow_glazed_terracotta":["blocksAtlasLatest",16,816],"red_glazed_terracotta":["blocksAtlasLatest",528,496],"lime_glazed_terracotta":["blocksAtlasLatest",704,448],"purpur_block":["blocksAtlasLatest",720,304],"purpur_pillar":["blocksAtlasLatest",736,304],"end_stone_bricks":["blocksAtlasLatest",592,416],"end_stone":["blocksAtlasLatest",832,144],"prismarine_bricks":["blocksAtlasLatest",560,288],"dark_prismarine":["blocksAtlasLatest",736,400],"prismarine":["blocksAtlasLatest",784,480],"slime_block":["blocksAtlasLatest",848,496],"granite":["blocksAtlasLatest",736,416],"diorite":["blocksAtlasLatest",960,400],"red_sandstone":["blocksAtlasLatest",592,496],"bedrock":["blocksAtlasLatest",576,112],"snow":["blocksAtlasLatest",624,256],"grass_block_snow":["blocksAtlasLatest",800,416],"spruce_log":["blocksAtlasLatest",928,496],"spruce_leaves":["blocksAtlasLatest",912,496,"619961"],"spruce_planks":["blocksAtlasLatest",960,496],"oak_planks":["blocksAtlasLatest",672,464],"torch":["blocksAtlasLatest",0,864],"ladder":["blocksAtlasLatest",848,192],"cobblestone":["blocksAtlasLatest",944,112],"gravel":["blocksAtlasLatest",864,176],"oak_log":["blocksAtlasLatest",640,464],"hanging_roots":["blocksAtlasLatest",128,864],"bone_block_side":["blocksAtlasLatest",992,304],"kazma":["itemsAtlasLatest",448,0],"pusula":["itemsAtlasLatest",288,208],"etiket":["itemsAtlasLatest",352,32]}
+const DOKU_DUZENI = "c7b51d3df1"
+const HARFLER = [["nonlatin_european",8,8,7,"¡‰­·₴≠¿×ØÞһðøþΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩαβγδεζηθικλμνξοπρςστυφχψωЂЅІЈЉЊЋАБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзиклмнопрстуфхцчшщъыьэюяєѕіјљњ–—‘’“”„…⁊←↑→↓⇄＋ƏəɛɪҮүӨөʻˌ;ĸẞß₽€ѢѣѴѵӀѲѳ⁰¹³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁱ™ʔʕ⧈⚔☠ҚқҒғҰұӘәҖҗҢңҺאבגדהוזחטיכלמםנןסעפףצץקר¢¤¥©®µ¶¼½¾·‐‚†‡•‱′″‴‵‶‷‹›※‼‽⁂⁈⁉⁋⁎⁏⁑⁒⁗℗−∓∞☀☁☈Є☲☵☽♀♂⚥♠♣♥♦♩♪♫♬♭♮♯⚀⚁⚂⚃⚄⚅ʬ⚡⛏✔❄❌❤⭐⸘⸮⸵⸸⹁⹋⥝ᘔƐ߈ϛㄥⱯᗺƆᗡƎℲ⅁ꞰꞀԀꝹᴚ⟘∩Ʌ⅄ɐɔǝɟᵷɥᴉɾʞꞁɯɹʇʌʍʎԱԲԳԴԶԷԹԺԻԼԽԾԿՀՁՂՃՄՅՆՇՈՉՋՌՍՎՏՐՑՒՓՔՕՖՙաբգդեզէըթժիլխծկհձղճմյնշոչպջռսվտրցւփքօֆևשתԸ՚՛՜՝՞՟ՠֈ֏¯ſƷʒǷƿȜȝȤȥ˙Ꝛꝛ‑⅋⏏⏩⏪⏭⏮⏯⏴⏵⏶⏷⏸⏹⏺⏻⏼⏽⭘▲▶▼◀●◦◘⚓⛨ĲĳǉꜨꜩꜹꜻﬀﬁﬂﬃﬅ�ԵՊᚠᚢᚣᚤᚥᚦᚧᚨᚩᚪᚫᚬᚭᚮᚯᚰᚱᚲᚳᚴᚶᚷᚸᚹᚺᚻᚼᚽᚾᚿᛀᛁᛂᛃᛄᛅᛆᛇᛈᛉᛊᛋᛌᛍᛎᛏᛐᛑᛒᛓᛔᛕᛖᛗᛘᛙᛚᛛᛜᛝᛞᛟᛠᛡᛢᛣᛤᛥᛦᛧᛨᛩᛪ᛫᛬᛭ᛮᛯᛰᛱᛲᛳᛴᛵᛶᛷᛸ☺☻¦☹ך׳״װױײ־׃׆´¨ᴀʙᴄᴅᴇꜰɢʜᴊᴋʟᴍɴᴏᴘꞯʀꜱᴛᴜᴠᴡʏᴢ§ɱɳɲʈɖɡʡɕʑɸʝʢɻʁɦʋɰɬɮʘǀǃǂǁɓɗᶑʄɠʛɧɫɨʉʊɘɵɤɜɞɑɒɚɝƁƉƑƩƲႠႡႢႣႤႥႦႧႨႩႪႫႬႭႮႯႰႱႲႳႴႵႶႷႸႹႺႻႼႽႾႿჀჁჂჃჄჅჇჍაბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰჱჲჳჴჵჶჷჸჹჺ჻ჼჽჾჿתּשׂפֿפּכּײַיִוֹוּבֿבּꜧꜦɺⱱʠʗʖɭɷɿʅʆʓʚ₪₾֊ⴀⴁⴂⴃⴄⴅⴆⴡⴇⴈⴉⴊⴋⴌⴢⴍⴎⴏⴐⴑⴒⴣⴓⴔⴕⴖⴗⴘⴙⴚⴛⴜⴝⴞⴤⴟⴠⴥ⅛⅜⅝⅞⅓⅔✉☂☔☄⛄☃⌛⌚⚐✎❣♤♧♡♢⛈☰☱☳☴☶☷↔⇒⇏⇔⇵∀∃∄∉∋∌⊂⊃⊄⊅∧∨⊻⊼⊽∥≢⋆∑⊤⊥⊢⊨≔∁∴∵∛∜∂⋃⊆⊇□△▷▽◁◆◇○◎☆★✘₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎∫∮∝⌀⌂⌘〒ɼƄƅẟȽƚƛȠƞƟƧƨƪƸƹƻƼƽƾȡȴȵȶȺⱥȻȼɆɇȾⱦɁɂɃɄɈɉɊɋɌɍɎɏẜẝỼỽỾỿꞨꞩ𐌰𐌱𐌲𐌳𐌴𐌵𐌶𐌷𐌸𐌹𐌺𐌻𐌼𐌽𐌾𐌿𐍀𐍁𐍂𐍃𐍄𐍅𐍆𐍇𐍈𐍉𐍊🌧🔥🌊⅐⅑⅕⅖⅗⅙⅚⅟↉🗡🏹🪓🔱🎣🧪⚗⯪⯫Ɑ🛡✂🍖🪣🔔⏳⚑₠₡₢₣₤₥₦₩₫₭₮₰₱₲₳₵₶₷₸₹₺₻₼₿\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"],["accented",9,12,10,"ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖÙÚÛÜÝàáâãäåæçìíîïñòóôõöùúûüýÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝḠḡĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĴĵĶķĹĺĻļĽľĿŀŁłŃńŅņŇňŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžǼǽǾǿȘșȚțΆΈΉΊΌΎΏΐΪΫάέήίΰϊϋόύώЀЁЃЇЌЍЎЙйѐёђѓїћќѝўџҐґḂḃḊḋḞḟḢḣḰḱṀṁṖṗṠṡṪṫẀẁẂẃẄẅỲỳèéêëŉǧǫЏḍḥṛṭẒỊịỌọỤụ№ȇƔɣʃ⁇ǱǲǳǄǅǆǇǈǊǋǌℹᵫꜲꜳꜴꜵꜶꜷꜸꜺꜼꜽꝎꝏꝠꝡﬄﬆᚡᚵƠơƯưẮắẤấẾếốỚớỨứẰằẦầỀềồỜờỪừẢảẲẳẨẩẺẻổỞỂểỈỉỎỏỔởỦủỬửỶỷẠạẶặẬậẸẹỆệỘộỢợỰựỴỵỐƕẪẫỖỗữ☞☜☮ẴẵẼẽỄễỒỠỡỮỸỹҘҙҠҡҪҫǶ⚠⓪①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳ⒶⒷⒸⒹⒺⒻⒼⒽⒾⒿⓀⓁⓂⓃⓄⓅⓆⓇⓈⓉⓊⓋⓌⓍⓎⓏⓐⓑⓒⓓⓔⓕⓖⓗⓘⓙⓚⓛⓜⓝⓞⓟⓠⓡⓢⓣⓤⓥⓦⓧⓨⓩ̧ʂʐɶǍǎǞǟǺǻȂȃȦȧǠǡḀḁȀȁḆḇḄḅᵬḈḉḐḑḒḓḎḏḌᵭḔḕḖḗḘḙḜḝȨȩḚḛȄȅȆᵮǴǵǦḦḧḨḩḪḫȞȟḤẖḮḯȊȋǏǐȈȉḬḭǰȷǨǩḲḳḴḵḺḻḼḽḶḷḸḹⱢḾḿṂṃᵯṄṅṆṇṊṋǸǹṈṉᵰǬǭȬȭṌṍṎṏṐṑṒṓȎȏȪȫǑǒȮȯȰȱȌȍǪṔṕᵱȒȓṘṙṜṝṞṟȐȑṚᵳᵲṤṥṦṧṢṣṨṩᵴṰṱṮṯṬẗᵵṲṳṶṷṸṹṺṻǓǔǕǖǗǘǙǚǛǜṴṵȔȕȖṾṿṼṽẆẇẈẉẘẌẍẊẋȲȳẎẏẙẔẕẐẑẓᵶǮǯẛꜾꜿǢǣᵺỻᴂᴔꭣȸʣʥʤʩʪʫȹʨʦʧꭐꭑ₧ỺאַאָƀƂƃƇƈƊƋƌƓǤǥƗƖɩƘƙƝƤƥɽƦƬƭƫƮȗƱƜƳƴƵƶƢƣȢȣʭʮʯﬔﬕﬗﬖﬓӐӑӒӓӶӷҔҕӖӗҼҽҾҿӚӛӜӝӁӂӞӟӢӣӤӥӦӧӪӫӰӱӮӯӲӳӴӵӸӹӬӭѶѷӔӺԂꚂꚀꚈԪԬꚄԄԐӠԆҊӃҞҜԞԚӅԮԒԠԈԔӍӉԨӇҤԢԊҨԤҦҎԖԌꚐҬꚊꚌԎҲӼӾԦꚔҴꚎҶӋҸꚒꚖꚆҌԘԜӕӻԃꚃꚁꚉԫԭꚅԅԑӡԇҋӄҟҝԟԛӆԯԓԡԉԕӎӊԩӈҥԣԋҩԥҧҏԗԍꚑҭꚋꚍԏҳӽӿԧꚕҵꚏҷӌҹꚓꚗꚇҍԙԝἈἀἉἁἊἂἋἃἌἄἍἅἎἆἏἇᾺὰᾸᾰᾹᾱΆάᾈᾀᾉᾁᾊᾂᾋᾃᾌᾄᾍᾅᾎᾆᾏᾇᾼᾴᾶᾷᾲᾳἘἐἙἑἚἒἛἓἜἔἝἕῈΈὲέἨἠῊὴἩἡἪἢἫἣἬἤἭἥἮἦἯἧᾘᾐᾙᾑᾚᾒᾛᾓᾜᾔᾝᾕᾞᾖᾟᾗΉήῌῃῂῄῆῇῚὶΊίἸἰἹἱἺἲἻἳἼἴἽἵἾἶἿἷῘῐῙῑῒΐῖῗῸὸΌόὈὀὉὁὊὂὋὃὌὄὍὅῬῤῥῪὺΎύὙὑὛὓὝὕὟὗῨῠῩῡϓϔῢΰῧὐὒὔῦὖῺὼΏώὨὠὩὡὪὢὫὣὬὤὭὥὮὦὯὧᾨᾠᾩᾡᾪᾢᾫᾣᾬᾤᾭᾥᾮᾦᾯᾧῼῳῲῴῶῷ☯☐☑☒ƍƺⱾȿⱿɀᶀꟄꞔᶁᶂᶃꞕᶄᶅᶆᶇᶈᶉᶊᶋᶌᶍꟆᶎᶏᶐᶒᶓᶔᶕᶖᶗᶘᶙᶚẚ⅒⅘₨₯\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"],["ascii",8,8,7,"\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000 !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000£\u0000\u0000ƒ\u0000\u0000\u0000\u0000\u0000\u0000ªº\u0000\u0000¬\u0000\u0000\u0000«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000∅∈\u0000≡±≥≤⌠⌡÷≈°∙\u0000√ⁿ²■\u0000"]]
+const KAROLAR = ["packed_ice_bricks","snow_bricks","packed_ice","blue_ice","chiseled_packed_ice","chiseled_soulshale","red_poplar_leaves","orange_poplar_leaves","yellow_poplar_leaves","poplar_log","poplar_planks","cinnabar_bricks","cinnabar","chiseled_cinnabar","sulfur_bricks","sulfur","potent_sulfur","dirt","coarse_dirt","podzol_top","rooted_dirt","golden_dandelion","copper_block","cut_copper","exposed_cut_copper","weathered_cut_copper","oxidized_cut_copper","chiseled_copper","copper_bulb","resin_bricks","chiseled_resin_bricks","pale_oak_planks","pale_moss_block","cherry_planks","cherry_leaves","cherry_log","bamboo_planks","sculk","mud_bricks","mud","mangrove_planks","stone","deepslate","deepslate_diamond_ore","diamond_ore","gold_ore","iron_ore","emerald_ore","redstone_ore","lapis_ore","coal_ore","amethyst_block","budding_amethyst","calcite","tuff","moss_block","netherrack","crimson_nylium","crimson_planks","warped_planks","blackstone","gilded_blackstone","ancient_debris_side","lava_still","honeycomb_block","honey_block_top","bee_nest_front","beehive_front","barrel_top","barrel_side","loom_front","bookshelf","brain_coral_block","tube_coral_block","fire_coral_block","horn_coral_block","bubble_coral_block","sea_lantern","white_glazed_terracotta","orange_glazed_terracotta","blue_glazed_terracotta","cyan_glazed_terracotta","yellow_glazed_terracotta","red_glazed_terracotta","lime_glazed_terracotta","purpur_block","purpur_pillar","end_stone_bricks","end_stone","prismarine_bricks","dark_prismarine","prismarine","slime_block","granite","diorite","red_sandstone","bedrock","snow","grass_block_snow","spruce_log","spruce_leaves","spruce_planks","oak_planks","torch","ladder","cobblestone","gravel","oak_log","hanging_roots","bone_block_side","grass_block_top","grass_block_side","sand","water_still","oak_leaves","oak_log_top","birch_log","birch_leaves","birch_log_top","short_grass","poppy","dandelion","oxeye_daisy","cornflower","kazma","tabela","pusula","ayar","etiket","harita","fener","sandik","sandik_acik"]
+const KARO_YERI = {"packed_ice_bricks":["blocksAtlasLatest",416,816],"snow_bricks":["blocksAtlasLatest",416,880],"packed_ice":["blocksAtlasLatest",896,464],"blue_ice":["blocksAtlasLatest",768,368],"chiseled_packed_ice":["blocksAtlasLatest",416,640],"chiseled_soulshale":["blocksAtlasLatest",416,656],"red_poplar_leaves":["blocksAtlasLatest",400,896],"orange_poplar_leaves":["blocksAtlasLatest",400,720],"yellow_poplar_leaves":["blocksAtlasLatest",416,528],"poplar_log":["blocksAtlasLatest",400,784],"poplar_planks":["blocksAtlasLatest",400,816],"cinnabar_bricks":["blocksAtlasLatest",336,608],"cinnabar":["blocksAtlasLatest",336,592],"chiseled_cinnabar":["blocksAtlasLatest",336,560],"sulfur_bricks":["blocksAtlasLatest",384,640],"sulfur":["blocksAtlasLatest",384,624],"potent_sulfur":["blocksAtlasLatest",368,832],"dirt":["blocksAtlasLatest",848,128],"coarse_dirt":["blocksAtlasLatest",864,272],"podzol_top":["blocksAtlasLatest",608,480],"rooted_dirt":["blocksAtlasLatest",160,560],"golden_dandelion":["blocksAtlasLatest",320,560],"copper_block":["blocksAtlasLatest",112,848],"cut_copper":["blocksAtlasLatest",112,912],"exposed_cut_copper":["blocksAtlasLatest",128,704],"weathered_cut_copper":["blocksAtlasLatest",160,832],"oxidized_cut_copper":["blocksAtlasLatest",144,624],"chiseled_copper":["blocksAtlasLatest",224,640],"copper_bulb":["blocksAtlasLatest",224,720],"resin_bricks":["blocksAtlasLatest",272,864],"chiseled_resin_bricks":["blocksAtlasLatest",272,784],"pale_oak_planks":["blocksAtlasLatest",272,704],"pale_moss_block":["blocksAtlasLatest",272,560],"cherry_planks":["blocksAtlasLatest",192,880],"cherry_leaves":["blocksAtlasLatest",192,832],"cherry_log":["blocksAtlasLatest",192,848],"bamboo_planks":["blocksAtlasLatest",192,672],"sculk":["blocksAnimationsAtlas",240,128],"mud_bricks":["blocksAtlasLatest",176,608],"mud":["blocksAtlasLatest",176,592],"mangrove_planks":["blocksAtlasLatest",160,1008],"stone":["blocksAtlasLatest",672,256],"deepslate":["blocksAtlasLatest",112,960],"deepslate_diamond_ore":["blocksAtlasLatest",128,512],"diamond_ore":["blocksAtlasLatest",832,128],"gold_ore":["blocksAtlasLatest",784,176],"iron_ore":["blocksAtlasLatest",784,192],"emerald_ore":["blocksAtlasLatest",768,144],"redstone_ore":["blocksAtlasLatest",848,240],"lapis_ore":["blocksAtlasLatest",880,192],"coal_ore":["blocksAtlasLatest",928,112],"amethyst_block":["blocksAtlasLatest",96,944],"budding_amethyst":["blocksAtlasLatest",112,688],"calcite":["blocksAtlasLatest",112,704],"tuff":["blocksAtlasLatest",160,800],"moss_block":["blocksAtlasLatest",144,560],"netherrack":["blocksAtlasLatest",576,224],"crimson_nylium":["blocksAtlasLatest",80,512],"crimson_planks":["blocksAtlasLatest",80,544],"warped_planks":["blocksAtlasLatest",96,800],"blackstone":["blocksAtlasLatest",64,864],"gilded_blackstone":["blocksAtlasLatest",80,656],"ancient_debris_side":["blocksAtlasLatest",64,800],"lava_still":["blocksAnimationsAtlas",160,512],"honeycomb_block":["blocksAtlasLatest",64,784],"honey_block_top":["blocksAtlasLatest",64,768],"bee_nest_front":["blocksAtlasLatest",64,608],"beehive_front":["blocksAtlasLatest",64,688],"barrel_top":["blocksAtlasLatest",32,592],"barrel_side":["blocksAtlasLatest",32,576],"loom_front":["blocksAtlasLatest",48,688],"bookshelf":["blocksAtlasLatest",592,112],"brain_coral_block":["blocksAtlasLatest",896,368],"tube_coral_block":["blocksAtlasLatest",0,928],"fire_coral_block":["blocksAtlasLatest",688,416],"horn_coral_block":["blocksAtlasLatest",592,432],"bubble_coral_block":["blocksAtlasLatest",608,384],"sea_lantern":["blocksAnimationsAtlas",176,944],"white_glazed_terracotta":["blocksAtlasLatest",16,672],"orange_glazed_terracotta":["blocksAtlasLatest",768,464],"blue_glazed_terracotta":["blocksAtlasLatest",752,368],"cyan_glazed_terracotta":["blocksAtlasLatest",992,384],"yellow_glazed_terracotta":["blocksAtlasLatest",16,816],"red_glazed_terracotta":["blocksAtlasLatest",528,496],"lime_glazed_terracotta":["blocksAtlasLatest",704,448],"purpur_block":["blocksAtlasLatest",720,304],"purpur_pillar":["blocksAtlasLatest",736,304],"end_stone_bricks":["blocksAtlasLatest",592,416],"end_stone":["blocksAtlasLatest",832,144],"prismarine_bricks":["blocksAtlasLatest",560,288],"dark_prismarine":["blocksAtlasLatest",736,400],"prismarine":["blocksAnimationsAtlas",224,912],"slime_block":["blocksAtlasLatest",848,496],"granite":["blocksAtlasLatest",736,416],"diorite":["blocksAtlasLatest",960,400],"red_sandstone":["blocksAtlasLatest",592,496],"bedrock":["blocksAtlasLatest",576,112],"snow":["blocksAtlasLatest",624,256],"grass_block_snow":["blocksAtlasLatest",800,416],"spruce_log":["blocksAtlasLatest",928,496],"spruce_leaves":["blocksAtlasLatest",912,496,"619961"],"spruce_planks":["blocksAtlasLatest",960,496],"oak_planks":["blocksAtlasLatest",672,464],"torch":["blocksAtlasLatest",0,864],"ladder":["blocksAtlasLatest",848,192],"cobblestone":["blocksAtlasLatest",944,112],"gravel":["blocksAtlasLatest",864,176],"oak_log":["blocksAtlasLatest",640,464],"hanging_roots":["blocksAtlasLatest",128,864],"bone_block_side":["blocksAtlasLatest",992,304],"grass_block_top":["blocksAtlasLatest",816,416,"91bd59"],"grass_block_side":["blocksAtlasLatest",768,416],"sand":["blocksAtlasLatest",944,240],"water_still":["blocksAnimationsAtlas",96,512,"3f76e4"],"oak_leaves":["blocksAtlasLatest",624,464,"77ab2f"],"oak_log_top":["blocksAtlasLatest",656,464],"birch_log":["blocksAtlasLatest",512,368],"birch_leaves":["blocksAtlasLatest",1008,352,"80a755"],"birch_log_top":["blocksAtlasLatest",528,368],"short_grass":["blocksAtlasLatest",240,864,"91bd59"],"poppy":["blocksAtlasLatest",672,480],"dandelion":["blocksAtlasLatest",592,400],"oxeye_daisy":["blocksAtlasLatest",880,464],"cornflower":["blocksAtlasLatest",32,928],"kazma":["itemsAtlasLatest",448,0],"pusula":["itemsAtlasLatest",288,208],"etiket":["itemsAtlasLatest",352,32]}
 const SAYILAR = {"26.4.1":[1311,1686],"26.4":[1311,1686],"26.3":[1286,1658],"26.2":[1196,1537],"26.1.2":[1168,1506],"26.1.1":[1168,1506],"26.1":[1168,1506],"1.21.11":[1166,1505],"1.21.10":[1166,1488],"1.21.9":[1166,1488],"1.21.8":[1105,1416],"1.21.7":[1060,1333],"1.21.6":[1105,1415],"1.21.5":[1104,1396],"1.21.4":[1095,1385],"1.21.3":[1084,1375],"1.21.2":[1060,1333],"1.21.1":[1060,1333],"1.21":[1060,1333],"1.20.6":[1060,1330],"1.20.5":[1060,1330],"1.20.4":[1058,1312],"1.20.3":[1058,1312],"1.20.2":[1003,1255],"1.20.1":[1003,1255],"1.20":[1003,1255],"1.19.4":[998,1228],"1.19.3":[972,1186],"1.19.2":[933,1152],"1.19.1":[933,1152],"1.19":[933,1152],"1.18.2":[898,1100],"1.18.1":[898,1100],"1.18":[898,1100],"1.17.1":[898,1099],"1.17":[898,1099],"1.16.5":[763,975],"1.16.4":[763,975],"1.16.3":[763,975],"1.16.2":[763,975],"1.16.1":[763,974],"1.16":[763,974],"1.15.2":[680,883],"1.14.4":[676,876],"1.13.2":[598,789],"1.12.2":[254,410],"1.11.2":[236,391],"1.10.2":[214,371],"1.9.4":[214,365],"1.8.8":[198,336],"1.8.9":[198,336]}
 const TUM_SURUMLER = ["26.4.1","26.4","26.3","26.2","26.1.2","26.1.1","26.1","1.21.11","1.21.10","1.21.9","1.21.8","1.21.7","1.21.6","1.21.5","1.21.4","1.21.3","1.21.2","1.21.1","1.21","1.20.6","1.20.5","1.20.4","1.20.3","1.20.2","1.20.1","1.20","1.19.4","1.19.3","1.19.2","1.19.1","1.19","1.18.2","1.18.1","1.18","1.17.1","1.17","1.16.5","1.16.4","1.16.3","1.16.2","1.16.1","1.16","1.15.2","1.15.1","1.15","1.14.4","1.14.3","1.14.2","1.14.1","1.14","1.13.2","1.13.1","1.13","1.12.2","1.12.1","1.12","1.11.2","1.11.1","1.11","1.10.2","1.10.1","1.10","1.9.4","1.9.3","1.9.2","1.9.1","1.9","1.8.9","1.8.8","1.8.7","1.8.6","1.8.5","1.8.4","1.8.3","1.8.2","1.8.1","1.8"]
 const HAZIR_SUNUCULAR = [{"ad":"Chicken Network","ip":"mc.chickennw.com","surum":""},{"ad":"","ip":"wss://play.mcraft.fun","surum":""},{"ad":"WebMC","ip":"wss://play.webmc.fun","surum":""}]
-const DOSYALAR = [["static/js/lib-polyfill.90033b4c.js",203189],["static/js/lib-react.2ae75c39.js",140618],["static/js/25.ffcbf6e9.js",1756082],["static/js/835.87d5a137.js",7991787],["static/js/index.8697e375.js",1522530],["static/js/async/503.03080199.js",4041801],["static/js/async/mc-data.447678e5.js",3796028]]
-// ---------------------------------------------------------------- sürümler: yeniden eskiye, yerin altına doğru
-// surumler: bu katmanda açılabilen kesin sürümler (hepsi dünya açıp kaydederek denendi). ana/nadir: o sürümle gelen bloklar, sus: zemindeki süs
-const KATMAN = [
-  { surumler: ['26.4.1', '26.4'], yeni: 'Paketlenmiş buz ve kar tuğlaları, soulshale', renk: '#a9d2f7', ana: ['packed_ice', 'packed_ice_bricks', 'snow_bricks', 'packed_ice_bricks'], nadir: ['blue_ice', 'chiseled_packed_ice', 'chiseled_soulshale'] },
-  { surumler: ['26.3'], yeni: 'Kavak ağacı, üç renk yaprak', renk: '#f3ac4e', ana: ['orange_poplar_leaves', 'poplar_planks', 'red_poplar_leaves', 'poplar_planks', 'yellow_poplar_leaves'], nadir: ['poplar_log'] },
-  { surumler: ['26.2'], yeni: 'Zinober ve kükürt', renk: '#ea6d55', ana: ['cinnabar', 'cinnabar_bricks', 'cinnabar', 'sulfur', 'sulfur_bricks'], nadir: ['chiseled_cinnabar', 'potent_sulfur'] },
-  { surumler: ['26.1.2'], yeni: 'Altın karahindiba', renk: '#f6cf49', ana: ['coarse_dirt', 'dirt', 'rooted_dirt', 'dirt'], nadir: ['podzol_top', 'gravel'], sus: [['golden_dandelion', 5], ['golden_dandelion', 4]] },
-  { surumler: ['1.21.11', '1.21.10'], yeni: 'Bakır sandık, raflar', renk: '#eb9871', ana: ['copper_block', 'cut_copper', 'exposed_cut_copper', 'weathered_cut_copper', 'oxidized_cut_copper'], nadir: ['chiseled_copper', 'copper_bulb'] },
-  { surumler: ['1.21.8', '1.21.5', '1.21.4', '1.21.1'], yeni: 'Reçine, soluk meşe', renk: '#f39a4f', ana: ['pale_oak_planks', 'pale_moss_block', 'resin_bricks', 'pale_oak_planks'], nadir: ['chiseled_resin_bricks'] },
-  { surumler: ['1.20.6', '1.20.4', '1.20.1'], yeni: 'Kiraz ağacı, bambu', renk: '#f4b6d0', ana: ['cherry_leaves', 'cherry_planks', 'bamboo_planks', 'cherry_planks'], nadir: ['cherry_log'] },
-  { surumler: ['1.19.4', '1.19.2'], yeni: 'Sculk, çamur, mangrov', renk: '#4cc4c0', ana: ['mud', 'sculk', 'mud_bricks', 'mud', 'mangrove_planks'], nadir: ['sculk'] },
-  { surumler: ['1.18.2'], yeni: 'Daha derin yeraltı', renk: '#8fe6dc', ana: ['stone', 'deepslate', 'stone', 'deepslate'], nadir: ['deepslate_diamond_ore', 'gold_ore', 'iron_ore', 'emerald_ore', 'redstone_ore', 'lapis_ore', 'coal_ore'] },
-  { surumler: ['1.17.1'], yeni: 'Ametist, bakır, kalsit', renk: '#c0a5f5', ana: ['tuff', 'amethyst_block', 'calcite', 'tuff'], nadir: ['budding_amethyst', 'moss_block', 'copper_block'] },
-  { surumler: ['1.16.5'], yeni: 'Kızıl ve çarpık Nether odunu', renk: '#ee7f84', ana: ['netherrack', 'blackstone', 'netherrack', 'crimson_planks'], nadir: ['gilded_blackstone', 'ancient_debris_side', 'warped_planks'] },
-  { surumler: ['1.15.2'], yeni: 'Arı kovanı, bal', renk: '#f7bd45', ana: ['honeycomb_block', 'honey_block_top', 'honeycomb_block'], nadir: ['bee_nest_front', 'beehive_front'] },
-  { surumler: ['1.14.4'], yeni: 'Fıçı, dokuma tezgâhı', renk: '#d3a768', ana: ['barrel_side', 'bookshelf', 'barrel_side', 'barrel_top'], nadir: ['loom_front'] },
-  { surumler: ['1.13.2'], yeni: 'Mercanlar', renk: '#7fb1ff', ana: ['tube_coral_block', 'brain_coral_block', 'fire_coral_block', 'horn_coral_block', 'bubble_coral_block'], nadir: ['sea_lantern'] },
-  { surumler: ['1.12.2', '1.11.2', '1.10.2'], yeni: 'Sırlı çini, renkli beton', renk: '#9bdc78', ana: ['cyan_glazed_terracotta', 'white_glazed_terracotta', 'orange_glazed_terracotta', 'lime_glazed_terracotta', 'blue_glazed_terracotta'], nadir: ['yellow_glazed_terracotta', 'red_glazed_terracotta'] },
-  { surumler: ['1.9.4'], yeni: 'Purpur, End tuğlası', renk: '#d9abdf', ana: ['purpur_block', 'end_stone_bricks', 'purpur_pillar', 'end_stone'], nadir: ['purpur_pillar'] },
-  { surumler: ['1.8.8'], yeni: 'Prizmarin, slime bloğu', renk: '#86d3bc', ana: ['prismarine', 'prismarine_bricks', 'dark_prismarine', 'granite'], nadir: ['slime_block', 'diorite', 'sea_lantern'] },
+const DOSYALAR = [["static/js/lib-polyfill.90033b4c.js",203189],["static/js/lib-react.2ae75c39.js",140618],["static/js/25.b7eef27e.js",1756079],["static/js/492.e9776bcf.js",8038349],["static/js/index.3e7d6b6b.js",1540617],["static/js/async/457.fe920478.js",4041801],["static/js/async/mc-data.447678e5.js",3796028]]
+// ---------------------------------------------------------------- sürümler, yeniden eskiye (hepsi dünya açıp kaydederek denendi)
+// [sürüm, o sürümle gelenler, simgenin üstü, simgenin yanı]
+const SURUM = [
+  ['26.4.1', 'Buz ve kar tuğlaları, soulshale', 'packed_ice_bricks'],
+  ['26.4', 'Buz ve kar tuğlaları, soulshale', 'snow_bricks'],
+  ['26.3', 'Kavak ağacı, üç renk yaprak', 'orange_poplar_leaves'],
+  ['26.2', 'Zinober ve kükürt', 'cinnabar_bricks'],
+  ['26.1.2', 'Altın karahindiba', 'grass_block_top', 'grass_block_side'],
+  ['1.21.11', 'Mızrak, nautilus', 'copper_block'],
+  ['1.21.10', 'Bakır golem, bakır sandık, raflar', 'oxidized_cut_copper'],
+  ['1.21.8', 'Mutlu ghast', 'pale_oak_planks'],
+  ['1.21.5', 'Sıcak ve soğuk iklim hayvanları', 'pale_moss_block'],
+  ['1.21.4', 'Soluk bahçe, reçine', 'resin_bricks'],
+  ['1.21.1', 'Sınav odaları, gürz', 'copper_bulb'],
+  ['1.20.6', 'Armadillo, kurt zırhı', 'bamboo_planks'],
+  ['1.20.4', '1.20 düzeltmeleri', 'cherry_leaves'],
+  ['1.20.1', 'Kiraz ağacı, bambu, deve', 'cherry_planks'],
+  ['1.19.4', '1.19 düzeltmeleri', 'mud_bricks'],
+  ['1.19.2', 'Warden, sculk, mangrov', 'sculk'],
+  ['1.18.2', 'Yeni mağaralar ve dağlar', 'deepslate_diamond_ore'],
+  ['1.17.1', 'Ametist, bakır, aksolotl', 'amethyst_block'],
+  ['1.16.5', 'Yeni Nether, netherit', 'crimson_nylium', 'netherrack'],
+  ['1.15.2', 'Arı, bal', 'honeycomb_block'],
+  ['1.14.4', 'Yeni köyler, yağmacılar', 'barrel_top', 'barrel_side'],
+  ['1.13.2', 'Okyanus, mercan, yunus', 'tube_coral_block'],
+  ['1.12.2', 'Renkli beton, sırlı çini', 'cyan_glazed_terracotta'],
+  ['1.11.2', 'Shulker kutusu, lama', 'purpur_pillar'],
+  ['1.10.2', 'Kutup ayısı, magma bloğu', 'bone_block_side'],
+  ['1.9.4', 'Elitra, End şehirleri, yeni dövüş', 'purpur_block'],
+  ['1.8.8', 'Eski dövüş, slime bloğu, prizmarin', 'prismarine_bricks'],
 ]
 
-// ---------------------------------------------------------------- çizim: yer kesiti, gökyüzü, yükleme tüneli
-const K = 32 // bir bloğun ekrandaki boyu; dokular 16 piksel
+// ---------------------------------------------------------------- çizim: karolar, simgeler, logo ve yedek arayüz görüntüleri
 const resimYukle = src => new Promise((tamam, hata) => {
   const r = new Image()
   r.onload = () => tamam(r)
-  r.onerror = () => hata(new Error(src))
+  r.onerror = () => hata(new Error(String(src).slice(0, 80)))
   r.src = src
 })
-let doku, deri
+let doku // launcher'ın karo levhası; dokular kuruluysa oyuncunun Minecraft dokularıyla
 const SIRA = {}
 KAROLAR.forEach((ad, i) => { SIRA[ad] = i })
 const karo = (c, ad, x, y, b = 16) => {
@@ -287,266 +276,86 @@ const tuval = (w, h) => {
   c.imageSmoothingEnabled = false
   return [cv, c]
 }
-const karma = (x, y, s) => {
-  let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1274126177)) | 0
-  n = Math.imul(n ^ (n >>> 13), 1274126177)
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967296
-}
-const gurultu = (x, y, s) => {
-  const X = Math.floor(x), Y = Math.floor(y), u = x - X, v = y - Y
-  const U = u * u * (3 - 2 * u), V = v * v * (3 - 2 * v)
-  const a = karma(X, Y, s), b = karma(X + 1, Y, s), c = karma(X, Y + 1, s), d = karma(X + 1, Y + 1, s)
-  return (a + (b - a) * U) * (1 - V) + (c + (d - c) * U) * V
-}
-
-const hamBlok = (i, x, y) => {
-  const L = KATMAN[i]
-  const r = karma(x, y + i * 40, 5)
-  if (r < .11) return L.nadir[Math.floor(r / .11 * L.nadir.length)]
-  const n = Math.min(.999, Math.max(0, (gurultu(x / 2.7, (y + i * 40) / 1.4, i + 3) - .5) * 1.9 + .5))
-  return L.ana[Math.floor(n * L.ana.length)]
-}
-// sınırlar düz çizgi değil: bir katmanın ilk sırasına üsttekinin blokları sarkar
-const onBlok = (i, x, y) => y === 0 && i > 0 && karma(x, i, 77) < .34 ? hamBlok(i - 1, x, 30) : hamBlok(i, x, y)
-
-/** oyuncunun önden görünüşü, 16x32 */
-let figurOn, kolYan, govdeYan
-const figurHazirla = () => {
-  const parca = (c, sx, sy, w, h, x, y) => c.drawImage(deri, sx, sy, w, h, x, y, w, h)
-  let c;
-  [figurOn, c] = tuval(16, 32)
-  parca(c, 8, 8, 8, 8, 4, 0)
-  parca(c, 20, 20, 8, 12, 4, 8)
-  parca(c, 44, 20, 4, 12, 0, 8)
-  parca(c, 36, 52, 4, 12, 12, 8)
-  parca(c, 4, 20, 4, 12, 4, 20)
-  parca(c, 20, 52, 4, 12, 8, 20)
-  parca(c, 40, 8, 8, 8, 4, 0);
-  // sağa bakan yan görünüş (baş, gövde, bacak) ve ayrı dönen kol
-  [govdeYan, c] = tuval(8, 32)
-  c.translate(8, 0)
-  c.scale(-1, 1)
-  parca(c, 0, 8, 8, 8, 0, 0)
-  parca(c, 32, 8, 8, 8, 0, 0)
-  parca(c, 16, 20, 4, 12, 2, 8)
-  parca(c, 0, 20, 4, 12, 2, 20);
-  [kolYan, c] = tuval(24, 24)
-  karo(c, 'kazma', 8, 2)
-  parca(c, 40, 20, 4, 12, 4, 4)
-}
-
-/** kesitin bir katmanı. `t`: 0 kapalı tünel, 1 tamamen kazılmış mağara */
-const katmanCiz = (cv, i, W, H, duzen, acik, t) => {
-  const { kuyu, boy, dar } = duzen
-  cv.width = W * 16
-  cv.height = H * 16
-  cv.style.width = W * K + 'px'
-  cv.style.height = H * K + 'px'
-  const c = cv.getContext('2d')
-  c.imageSmoothingEnabled = false
-  const sag = kuyu + boy
-  const raf = dar ? 4 : H // figürün bastığı yer
-  const kazili = (x, y) => {
-    if (x === kuyu) return true
-    if (x < kuyu || x > sag || y < 1 || y >= H) return false
-    if (y === 1 && (!acik || x < sag - (karma(i, 3, 8) < .5 ? 0 : 1))) return !(acik && t < 1 && x > duzen.kapali)
-    if (!acik || (y === 1)) return false
-    if (dar && y === raf && x > sag - 3) return false
-    if (x === sag && y > 1 && y < H - 1 && karma(y, i, 21) < .3 && y !== raf - 1 && y !== raf - 2) return false
-    return t >= 1 || ((x - kuyu) / boy * .55 + y / H * .35 + karma(x, y, 63) * .1) < t
+/** eğik duran blok, 64x64 */
+const kup = (ust, yan = ust) => {
+  const [cv, c] = tuval(64, 64)
+  for (const [ad, golge, ...m] of [[ust, 0, 1.75, .875, -1.75, .875, 32, 3], [yan, .2, 1.75, .875, 0, 1.94, 4, 17], [yan, .42, 1.75, -.875, 0, 1.94, 32, 31]]) {
+    c.setTransform(...m)
+    karo(c, ad, 0, 0)
+    c.fillStyle = `rgba(0,0,0,${golge})`
+    if (golge) c.fillRect(0, 0, 16, 16)
   }
-  const isikX = (sag - 3) * 16 + 9, isikY = (raf - 2) * 16 + 4
-  const ustSag = kuyu + (duzen.ustBoy ?? boy)
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const px = x * 16, py = y * 16
-      const ad = onBlok(i, x, y)
-      karo(c, ad, px, py)
-      if (!kazili(x, y)) {
-        // ışık üst kenara vurur, kazılmış yana bakan kenar kararır
-        c.fillStyle = 'rgba(255,255,255,.2)'
-        if (y === 0 ? i > 0 && x > kuyu && x <= ustSag : kazili(x, y - 1)) c.fillRect(px, py, 16, 1)
-        c.fillStyle = 'rgba(0,0,0,.5)'
-        if (kazili(x, y + 1)) c.fillRect(px, py + 15, 16, 1)
-        if (kazili(x + 1, y)) c.fillRect(px + 15, py, 1, 16)
-        if (kazili(x - 1, y)) c.fillRect(px, py, 1, 16)
-        continue
-      }
-      if (acik && x !== kuyu && t >= 1) {
-        for (let a = 0; a < 16; a += 4) {
-          for (let b = 0; b < 16; b += 4) {
-            const u = Math.hypot(px + a + 2 - isikX, py + b + 2 - isikY)
-            const g = Math.round(Math.max(0, 1 - u / 100) * 7) / 7
-            c.fillStyle = `rgba(13,10,16,${.8 - .5 * g})`
-            c.fillRect(px + a, py + b, 4, 4)
-            if (g > .2) {
-              c.fillStyle = `rgba(255,160,50,${.15 * g})`
-              c.fillRect(px + a, py + b, 4, 4)
-            }
-          }
-        }
-      } else {
-        c.fillStyle = x === kuyu ? 'rgba(10,8,12,.8)' : 'rgba(13,10,16,.84)'
-        c.fillRect(px, py, 16, 16)
-      }
-      if (x === kuyu) {
-        karo(c, 'ladder', px, py)
-        c.fillStyle = 'rgba(10,8,12,.28)'
-        c.fillRect(px, py, 16, 16)
-      }
-      if (y > 0 && !kazili(x, y - 1)) {
-        c.fillStyle = 'rgba(0,0,0,.4)'
-        c.fillRect(px, py, 16, 2)
-        c.fillStyle = 'rgba(0,0,0,.22)'
-        c.fillRect(px, py + 2, 16, 2)
-      }
-      c.fillStyle = 'rgba(0,0,0,.35)'
-      if (!kazili(x - 1, y)) c.fillRect(px, py, 2, 16)
-      if (!kazili(x + 1, y)) c.fillRect(px + 14, py, 2, 16)
-    }
-  }
-  if (acik && t >= 1) {
-    karo(c, 'torch', (sag - 3) * 16 + 1, (raf - 2) * 16 - 2)
-    const fx = (sag - 1) * 16 - 7, fy = (raf - 2) * 16
-    c.save()
-    c.translate(fx + 4, fy + 5)
-    c.scale(-1, 1)
-    karo(c, 'kazma', 0, 0)
-    c.restore()
-    c.drawImage(figurOn, fx, fy)
-    for (const [ad, x] of KATMAN[i].sus ?? []) karo(c, ad, (kuyu + boy - x) * 16, (H - 1) * 16)
-  }
-}
-
-/** gökyüzü, yüzey, ağaçlar ve tabela */
-const gokCiz = (cv, W, H, duzen, gece, tabela) => {
-  cv.width = W * 16
-  cv.height = H * 16
-  cv.style.width = W * K + 'px'
-  cv.style.height = H * K + 'px'
-  const c = cv.getContext('2d')
-  c.imageSmoothingEnabled = false
-  const yer = H - 1
-  if (gece) {
-    for (let n = 0; n < W * 2.4; n++) {
-      const p = karma(n, 5, 1)
-      c.fillStyle = p > .6 ? '#ffffffd9' : '#ffffff80'
-      c.fillRect(Math.floor(karma(n, 1, 1) * W * 16), Math.floor(karma(n, 2, 1) * (yer * 16 - 14)), 1, 1)
-    }
-    const x = duzen.gunes, y = 8
-    c.fillStyle = '#f2f0e2'
-    c.fillRect(x, y, 14, 14)
-    c.fillStyle = '#d2d0c6'
-    for (const [a, b, w, h] of [[2, 3, 3, 3], [8, 2, 4, 2], [7, 8, 3, 4], [3, 10, 2, 2]]) c.fillRect(x + a, y + b, w, h)
-  } else {
-    const x = duzen.gunes, y = 7
-    c.fillStyle = '#fff6cf80'
-    c.fillRect(x - 3, y - 3, 22, 22)
-    c.fillStyle = '#fff3b0'
-    c.fillRect(x, y, 16, 16)
-    c.fillStyle = '#fffbe2'
-    c.fillRect(x + 2, y + 2, 12, 12)
-  }
-  c.fillStyle = gece ? '#8fa6cf38' : '#ffffffd0'
-  for (let n = 1; n < W / 5; n++) {
-    const x = Math.floor((n * 5 + karma(n, 8, 4) * 3) * 16), y = 22 + Math.floor(karma(n, 9, 4) * 3) * 8
-    c.fillRect(x, y, 40, 8)
-    c.fillRect(x + 8, y - 4, 20, 4)
-  }
-  const agac = x => { // yüksek gökyüzünde gövdeli, alçakta küçük çam
-    const govde = H > 4 ? 1 : 0
-    if (govde) karo(c, 'spruce_log', x * 16, (yer - 1) * 16)
-    for (let n = 0; n < 2; n++) {
-      const g = 1 - n, y = (yer - 1 - govde - n) * 16
-      for (let a = -g; a <= g; a++) karo(c, 'spruce_leaves', (x + a) * 16, y)
-      c.fillStyle = '#eef6fbe6'
-      c.fillRect((x - g) * 16, y, (g * 2 + 1) * 16, n ? 4 : 2)
-    }
-  }
-  for (const x of duzen.agaclar) agac(x)
-  for (let x = 0; x < W; x++) {
-    if (x === duzen.kuyu) {
-      c.fillStyle = '#0d0a10'
-      c.fillRect(x * 16, yer * 16, 16, 16)
-      karo(c, 'ladder', x * 16, yer * 16)
-      karo(c, 'ladder', x * 16, yer * 16 - 10)
-      continue
-    }
-    karo(c, 'grass_block_snow', x * 16, yer * 16)
-  }
-  if (tabela) { // ada göre genişleyen tahta
-    const x = Math.round(tabela.x / 2), y = Math.round(tabela.y / 2), w = Math.round(tabela.w / 2), h = Math.round(tabela.h / 2)
-    c.save()
-    c.beginPath()
-    c.rect(x + (w >> 1) - 2, y + h, 4, yer * 16 - y - h)
-    c.clip()
-    karo(c, 'oak_log', x + (w >> 1) - 8, y + h)
-    karo(c, 'oak_log', x + (w >> 1) - 8, y + h + 16)
-    c.restore()
-    c.save()
-    c.beginPath()
-    c.rect(x, y, w, h)
-    c.clip()
-    for (let a = 0; a < w; a += 16) for (let b = 0; b < h; b += 16) karo(c, 'oak_planks', x + a, y + b)
-    c.fillStyle = '#ffe2b04d'
-    c.fillRect(x, y, w, h)
-    c.restore()
-    c.strokeStyle = '#4a2f16'
-    c.strokeRect(x + .5, y + .5, w - 1, h - 1)
-  }
-}
-
-/** yükleme sahnesi: duvar, kazılmış tünel ve önünde kalan bloklar ayrı tuvaldedir; ilerleme yalnız kaydırmadır, oyun yüklenirken de takılmaz */
-const tunelCiz = (i, W, H) => {
-  const ust = H - 4
-  const [duvar, c] = tuval(W * 16, H * 16)
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      karo(c, hamBlok(i, x, y), x * 16, y * 16)
-      if (y !== ust && y !== ust + 1) { // tünelden uzaklaştıkça kararır
-        const u = y < ust ? ust - y : (y - ust - 1) * 2
-        c.fillStyle = `rgba(19,17,23,${Math.min(.9, u * .13 - .06)})`
-        c.fillRect(x * 16, y * 16, 16, 16)
-      }
-    }
-  }
-  for (let x = 0; x < W * 4; x++) {
-    for (let y = 0; y < 8; y++) {
-      let g = 0
-      for (let m = 1; m < W; m += 4) g = Math.max(g, 1 - Math.hypot(x * 4 + 2 - (m * 16 + 8), y * 4 - 6) / 46)
-      g = Math.round(Math.max(0, g) * 6) / 6
-      c.fillStyle = `rgba(13,10,16,${.78 - .42 * g})`
-      c.fillRect(x * 4, ust * 16 + y * 4, 4, 4)
-      c.fillStyle = `rgba(255,160,50,${.16 * g})`
-      c.fillRect(x * 4, ust * 16 + y * 4, 4, 4)
-    }
-  }
-  for (let m = 1; m < W; m += 4) karo(c, 'torch', m * 16, ust * 16 + 1)
-  c.fillStyle = 'rgba(0,0,0,.45)'
-  c.fillRect(0, ust * 16, W * 16, 2)
-  c.fillStyle = 'rgba(255,255,255,.22)'
-  c.fillRect(0, (ust + 2) * 16, W * 16, 1)
-  const [on, o] = tuval(W * 16, 32)
-  for (let y = 0; y < 2; y++) for (let x = 0; x < W; x++) karo(o, hamBlok(i, x, y + ust), x * 16, y * 16)
-  return { duvar, on, H, ust }
-}
-
-/** tek bir doku, CSS zemini olarak (isteğe bağlı karartılmış) */
-const dokuAdresi = (adlar, en, boy, koyu = 0) => {
-  const [cv, c] = tuval(en * 16, boy * 16)
-  for (let y = 0; y < boy; y++) for (let x = 0; x < en; x++) karo(c, adlar[Math.floor(karma(x, y, 12) * adlar.length)], x * 16, y * 16)
-  if (koyu) {
-    c.fillStyle = `rgba(22,21,27,${koyu})`
-    c.fillRect(0, 0, cv.width, cv.height)
-  }
-  return `url(${cv.toDataURL()})`
-}
-const simge = (ad, boy = 1) => {
-  const [cv, c] = tuval(16, 16)
-  karo(c, ad, 0, 0)
-  cv.className = 'simge'
   cv.setAttribute('aria-hidden', 'true')
   return cv
+}
+const surumBul = v => {
+  const aile = s => String(s ?? '').split('.').slice(0, 2).join('.')
+  return SURUM.find(s => s[0] === v) ?? SURUM.find(s => aile(s[0]) === aile(v))
+}
+const surumSimgesi = v => { const s = surumBul(v); return s ? kup(s[2], s[3]) : kup('grass_block_top', 'grass_block_side') }
+
+/** BlokWeb yazısı: her harf çimenli topraktan kesilmiş */
+const HARF_BICIM = { B: '11110 10001 10001 11110 10001 10001 11110', l: '11 11 11 11 11 11 11', o: '00000 00000 01110 10001 10001 10001 01110', k: '10000 10000 10010 10100 11000 10100 10011', W: '1000001 1000001 1001001 1001001 1010101 1100011 1000001', e: '00000 00000 01110 10001 11111 10000 01111', b: '10000 10000 11110 10001 10001 10001 11110' }
+const logoCiz = cv => {
+  const G = 4, dolu = []
+  let sutun = 0
+  for (const h of 'BlokWeb') {
+    const s = HARF_BICIM[h].split(' ')
+    s.forEach((r, y) => [...r].forEach((b, x) => { if (b === '1') dolu.push([sutun + x, y]) }))
+    sutun += s[0].length + 1
+  }
+  const var_ = new Set(dolu.map(p => p.join()))
+  cv.width = (sutun - 1) * G + 8
+  cv.height = 7 * G + 12
+  const c = cv.getContext('2d'), X = x => 4 + x * G, Y = y => 2 + y * G
+  c.imageSmoothingEnabled = false
+  const boya = (renk, dx, dy, pay = 0) => { c.fillStyle = renk; for (const [x, y] of dolu) c.fillRect(X(x) - pay + dx, Y(y) - pay + dy, G + pay * 2, G + pay * 2) }
+  for (let i = 7; i >= 0; i--) boya('#100b07', 0, i, 1) // dış çizgi
+  for (let i = 6; i > 0; i--) boya(i > 3 ? '#3a2716' : '#4d351f', 0, i) // kalınlık
+  for (const [x, y] of dolu) {
+    const ust = !var_.has(`${x},${y - 1}`), ad = ust ? 'grass_block_side' : 'dirt', i = SIRA[ad], sx = i % 16 * 16 + x * G % 16, sy = (i >> 4) * 16 + (ust ? 0 : 4 + y * G % 12)
+    c.drawImage(doku, sx, sy, G, G, X(x), Y(y), G, G)
+    if (ust) { c.fillStyle = '#ffffff59'; c.fillRect(X(x), Y(y), G, 1) }
+    if (!var_.has(`${x - 1},${y}`)) { c.fillStyle = '#ffffff26'; c.fillRect(X(x), Y(y), 1, G) }
+    if (!var_.has(`${x + 1},${y}`)) { c.fillStyle = '#00000040'; c.fillRect(X(x) + G - 1, Y(y), 1, G) }
+  }
+}
+
+/** sayfanın kendi düğmeleri: Minecraft'ınkiler yokken (ilk açılış, telefon sürümünden alınan dokular) bunlar görünür */
+const yedekArayuz = () => {
+  const r = {}, kutu = (ad, w, h, yap) => { const [cv, c] = tuval(w, h); const f = (renk, ...k) => { c.fillStyle = renk; c.fillRect(...k) }; yap(f, c); r[ad] = cv.toDataURL() }
+  const karma = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5; return n - Math.floor(n) }
+  const tahta = (ad, cerceve, ana, acik, koyu) => kutu(ad, 200, 20, f => {
+    f(cerceve, 0, 0, 200, 20)
+    f(ana, 1, 1, 198, 18)
+    for (let y = 2; y < 17; y++) for (let x = 2; x < 198; x++) { const k = karma(x, y); if (k > .72) f(k > .86 ? '#ffffff0e' : '#0000000e', x, y, 1, 1) }
+    f(acik, 1, 1, 198, 1)
+    f(acik, 1, 1, 1, 17)
+    f(koyu, 1, 17, 198, 2)
+    f(koyu, 198, 2, 1, 16)
+  })
+  tahta('dugme', '#000', '#6c6c6c', '#a6a6a6', '#4a4a4a')
+  tahta('dugme_secili', '#fff', '#7482ad', '#b4c0e6', '#4d5880')
+  tahta('dugme_kapali', '#000', '#2c2c2c', '#383838', '#222')
+  tahta('surgu', '#000', '#2c2c2c', '#202020', '#383838')
+  for (const [ad, cerceve, ana] of [['kol', '#000', '#8b8b8b'], ['kol_secili', '#fff', '#8794bf']]) kutu(ad, 8, 20, f => { f(cerceve, 0, 0, 8, 20); f(ana, 1, 1, 6, 18); f('#ffffff66', 1, 1, 6, 1); f('#ffffff66', 1, 1, 1, 17); f('#0006', 1, 17, 6, 2) })
+  for (const [ad, cerceve] of [['alan', '#a0a0a0'], ['alan_secili', '#fff']]) kutu(ad, 200, 20, f => { f(cerceve, 0, 0, 200, 20); f('#000', 1, 1, 198, 18) })
+  for (let i = 1; i <= 5; i++) {
+    kutu('ping_' + i, 10, 8, f => { for (let k = 0; k < 5; k++) f(k < i ? '#3fd03f' : '#555', k * 2, 6 - k * 1.5 | 0, 1, 8) })
+    kutu('pinging_' + i, 10, 8, f => { for (let k = 0; k < 5; k++) f(k === i - 1 ? '#c8c8c8' : '#555', k * 2, 6 - k * 1.5 | 0, 1, 8) })
+  }
+  kutu('ping_yok', 10, 8, f => { for (let k = 0; k < 5; k++) f('#555', k * 2, 6 - k * 1.5 | 0, 1, 8); for (let k = 0; k < 6; k++) { f('#e03030', 2 + k, 1 + k, 1, 1); f('#e03030', 7 - k, 1 + k, 1, 1) } })
+  for (const [ad, renk] of [['gir', '#e8e8e8'], ['gir_secili', '#fff']]) kutu(ad, 32, 32, f => { f('#0008', 0, 0, 32, 32); for (let k = 0; k < 9; k++) f(renk, 11 + k, 7 + k, 1, 18 - k * 2) })
+  kutu('sunucu', 64, 64, (f, c) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) karo(c, 'stone', x * 16, y * 16); f('#0009', 0, 0, 64, 64); karo(c, 'pusula', 16, 16, 32) })
+  return r
+}
+/** koyu toprak: yükleme ekranının zemini */
+const toprak = () => {
+  const [cv, c] = tuval(16, 16)
+  karo(c, 'dirt', 0, 0)
+  c.fillStyle = 'rgba(0,0,0,.74)'
+  c.fillRect(0, 0, 16, 16)
+  return cv.toDataURL()
 }
 
 // ---------------------------------------------------------------- kayıtlı dünyalar
@@ -694,7 +503,7 @@ const dunyaBilgisi = async (klasor, level, n) => {
     const D = kok.Data ?? kok
     if (D.LevelName) bilgi.ad = D.LevelName
     bilgi.surum = D.Version?.Name
-    bilgi.kip = D.GameType === 0 ? 'survival' : 'creative'
+    bilgi.kip = { 0: 'survival', 1: 'creative' }[D.GameType] // eski kayıtlarda yoktur
     if (D.LastPlayed > 1e12) bilgi.son = D.LastPlayed
   } catch {}
   return bilgi
@@ -871,6 +680,136 @@ const dunyaYukle = async dosya => {
   })
 }
 
+// ---------------------------------------------------------------- yazı tipi
+// Minecraft'ın yazısı bir resimdir (harf levhası). Oyuncunun cihazına inen levhadan, yine cihazda, gerçek bir yazı tipi dosyası (TrueType) kurulur; sitede yazı tipi yoktur.
+/** bir harfin dolu pikselleri -> çevre çizgileri. dolu(x, y): satırlar yukarıdan aşağı; noktalar yazı tipi biriminde, y yukarı */
+const harfCevresi = (en, boy, taban, dolu) => {
+  const BIRIM = 100, cikan = new Map(), an = (x, y) => y * 64 + x
+  const kenar = (x0, y0, x1, y1) => { const k = an(x0, y0); if (!cikan.has(k)) cikan.set(k, []); cikan.get(k).push([x1, y1]) }
+  for (let y = 0; y < boy; y++) {
+    for (let x = 0; x < en; x++) {
+      if (!dolu(x, y)) continue
+      if (!dolu(x, y - 1)) kenar(x, y, x + 1, y)
+      if (!dolu(x + 1, y)) kenar(x + 1, y, x + 1, y + 1)
+      if (!dolu(x, y + 1)) kenar(x + 1, y + 1, x, y + 1)
+      if (!dolu(x - 1, y)) kenar(x, y + 1, x, y)
+    }
+  }
+  const cevreler = []
+  for (const [bas, L] of cikan) {
+    while (L.length) {
+      const c = []
+      let x = bas % 64, y = (bas - x) / 64, yon = [0, 0]
+      do {
+        const S = cikan.get(an(x, y))
+        // köşede değen iki piksel ayrı kalsın: sağa dönen kenar seçilir
+        let i = S.findIndex(([a, b]) => yon[0] * (b - y) - yon[1] * (a - x) > 0)
+        if (i < 0) i = 0
+        const [a, b] = S.splice(i, 1)[0], yeni = [a - x, b - y]
+        if (yeni[0] !== yon[0] || yeni[1] !== yon[1]) c.push([x * BIRIM, (taban - y) * BIRIM])
+        yon = yeni
+        x = a
+        y = b
+      } while (an(x, y) !== bas)
+      // başlangıç noktası düz bir kenarın ortasındaysa gereksizdir
+      const [p, q, r] = [c.at(-1), c[0], c[1]]
+      if ((p[0] === q[0] && q[0] === r[0]) || (p[1] === q[1] && q[1] === r[1])) c.shift()
+      cevreler.push(c)
+    }
+  }
+  return cevreler
+}
+/** levhalar: ad -> { w, h, d: rgba }; HARFLER: [ad, göz eni, göz boyu, taban, harfler] */
+const yaziKur = levhalar => {
+  const harf = new Map([[32, { en: 400, cevre: [] }], [160, { en: 400, cevre: [] }]])
+  for (const [ad, gw, gh, taban, harfler] of HARFLER) {
+    const g = levhalar[ad]
+    if (!g) continue
+    const k = g.w / (gw * 16) // yüksek çözünürlüklü paketler için örnekleme
+    ;[...harfler].forEach((h, i) => {
+      const kod = h.codePointAt(0), gx = i % 16 * gw, gy = (i >> 4) * gh
+      if (!kod || kod > 0xffff || (harf.has(kod) && ad !== 'ascii')) return
+      const dolu = (x, y) => {
+        if (x < 0 || y < 0 || x >= gw || y >= gh) return false
+        const X = Math.floor((gx + x + .5) * k), Y = Math.floor((gy + y + .5) * k)
+        return Y < g.h && g.d[(Y * g.w + X) * 4 + 3] > 127
+      }
+      let en = 0
+      for (let x = 0; x < gw; x++) for (let y = 0; y < gh; y++) if (dolu(x, y)) en = x + 1
+      if (en) harf.set(kod, { en: (en + 1) * 100, cevre: harfCevresi(gw, gh, taban, dolu) })
+    })
+  }
+  if (harf.size < 90) return
+  // ---- dosya
+  const bayt = (...L) => { // [boy, değer]: 1, 2, 4 bayt; -2 işaretli
+    const b = new Uint8Array(L.reduce((t, [n]) => t + Math.abs(n), 0)), v = new DataView(b.buffer)
+    let p = 0
+    for (const [n, x] of L) { if (n === 1) v.setUint8(p, x); else if (n === 2) v.setUint16(p, x & 0xffff); else v.setUint32(p, x >>> 0); p += n }
+    return b
+  }
+  const ekle = L => { const b = new Uint8Array(L.reduce((t, x) => t + x.length, 0)); let p = 0; for (const x of L) { b.set(x, p); p += x.length } return b }
+  const kodlar = [...harf.keys()].sort((a, b) => a - b)
+  const sekiller = [{ en: 600, cevre: [[[0, 0], [0, 700], [500, 700], [500, 0]], [[100, 100], [400, 100], [400, 600], [100, 600]]] }, ...kodlar.map(k => harf.get(k))]
+  const glyf = [], loca = [], olcu = []
+  let yer = 0, nokta = 0, cevre = 0, x1 = 0, y0 = 0, y1 = 0, enGenis = 0
+  for (const s of sekiller) {
+    loca.push([4, yer])
+    const N = s.cevre.flat()
+    let sol = 0
+    if (N.length) {
+      const X = N.map(p => p[0]), Y = N.map(p => p[1]), k = [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]
+      sol = k[0]
+      x1 = Math.max(x1, k[2]); y0 = Math.min(y0, k[1]); y1 = Math.max(y1, k[3])
+      let n = -1
+      const b = [[2, s.cevre.length], ...k.map(a => [2, a]), ...s.cevre.map(c => [2, n += c.length]), [2, 0], ...N.map(() => [1, 1])]
+      N.forEach((p, i) => b.push([2, p[0] - (i ? N[i - 1][0] : 0)]))
+      N.forEach((p, i) => b.push([2, p[1] - (i ? N[i - 1][1] : 0)]))
+      let g = bayt(...b)
+      if (g.length & 3) g = ekle([g, new Uint8Array(4 - (g.length & 3))])
+      glyf.push(g)
+      yer += g.length
+      nokta = Math.max(nokta, N.length)
+      cevre = Math.max(cevre, s.cevre.length)
+    }
+    enGenis = Math.max(enGenis, s.en)
+    olcu.push([2, s.en], [2, sol])
+  }
+  loca.push([4, yer])
+  const parca = [] // ardışık kodlar
+  kodlar.forEach((k, i) => { const p = parca.at(-1); if (p && p[1] === k - 1) p[1] = k; else parca.push([k, k, i + 1]) })
+  parca.push([0xffff, 0xffff, 0x10000])
+  const n = parca.length, us = Math.floor(Math.log2(n)), ara = 2 ** (us + 1)
+  const cmap4 = bayt([2, 4], [2, 16 + n * 8], [2, 0], [2, n * 2], [2, ara], [2, us], [2, n * 2 - ara], ...parca.map(p => [2, p[1]]), [2, 0], ...parca.map(p => [2, p[0]]), ...parca.map(p => [2, p[2] - p[0]]), ...parca.map(() => [2, 0]))
+  const isimler = [[1, 'BlokWeb Cihaz'], [2, 'Regular'], [4, 'BlokWeb Cihaz'], [6, 'BlokWebCihaz']], metin = isimler.map(([, s]) => bayt(...[...s].map(c => [2, c.charCodeAt(0)])))
+  let m = 0
+  const name = ekle([bayt([2, 0], [2, isimler.length], [2, 6 + 12 * isimler.length], ...isimler.flatMap(([no], i) => { const r = [[2, 3], [2, 1], [2, 0x409], [2, no], [2, metin[i].length], [2, m]]; m += metin[i].length; return r })), ...metin])
+  const tablo = {
+    'OS/2': bayt([2, 4], [2, 550], [2, 400], [2, 5], [2, 0], [2, 650], [2, 600], [2, 0], [2, 75], [2, 650], [2, 600], [2, 0], [2, 350], [2, 50], [2, 300], [2, 0], ...Array(10).fill([1, 0]), [4, 7], [4, 0], [4, 0], [4, 0], [4, 0x424c4f4b], [2, 0x40], [2, kodlar[0]], [2, kodlar.at(-1)], [2, 900], [2, -200], [2, 0], [2, Math.max(1000, y1)], [2, Math.max(300, -y0)], [4, 1], [4, 0], [2, 500], [2, 700], [2, 0], [2, 32], [2, 1]),
+    cmap: ekle([bayt([2, 0], [2, 1], [2, 3], [2, 1], [4, 12]), cmap4]),
+    glyf: ekle(glyf),
+    head: bayt([4, 0x10000], [4, 0x10000], [4, 0], [4, 0x5f0f3cf5], [2, 3], [2, 1000], [4, 0], [4, 0x7c25b080], [4, 0], [4, 0x7c25b080], [2, 0], [2, y0], [2, x1], [2, y1], [2, 0], [2, 8], [2, 2], [2, 1], [2, 0]),
+    hhea: bayt([4, 0x10000], [2, 900], [2, -200], [2, 0], [2, enGenis], [2, 0], [2, 0], [2, x1], [2, 1], [2, 0], [2, 0], [2, 0], [2, 0], [2, 0], [2, 0], [2, 0], [2, sekiller.length]),
+    hmtx: bayt(...olcu),
+    loca: bayt(...loca),
+    maxp: bayt([4, 0x10000], [2, sekiller.length], [2, nokta], [2, cevre], [2, 0], [2, 0], [2, 1], [2, 0], [2, 0], [2, 0], [2, 0], [2, 0], [2, 0], [2, 0], [2, 0]),
+    name,
+    post: bayt([4, 0x30000], [4, 0], [2, -100], [2, 50], [4, 0], [4, 0], [4, 0], [4, 0], [4, 0]),
+  }
+  const topla = b => { const v = new DataView(b.buffer, b.byteOffset, b.length & ~3); let t = 0; for (let i = 0; i < v.byteLength; i += 4) t = (t + v.getUint32(i)) >>> 0; return t }
+  const adlar = Object.keys(tablo), K = adlar.length, u = Math.floor(Math.log2(K)), bas = [[4, 0x10000], [2, K], [2, 2 ** u * 16], [2, u], [2, K * 16 - 2 ** u * 16]], govde = []
+  let p = 12 + 16 * K, kafa
+  for (const a of adlar) {
+    const b = tablo[a], dolgu = ekle([b, new Uint8Array(-b.length & 3)])
+    if (a === 'head') kafa = p
+    bas.push(...[...a].map(c => [1, c.charCodeAt(0)]), [4, topla(dolgu)], [4, p], [4, b.length])
+    govde.push(dolgu)
+    p += dolgu.length
+  }
+  const dosya = ekle([bayt(...bas), ...govde])
+  new DataView(dosya.buffer).setUint32(kafa + 8, (0xb1b0afba - topla(dosya)) >>> 0)
+  return dosya.buffer
+}
+
 // ---------------------------------------------------------------- Minecraft dokuları
 // Görüntüleri oyuncunun tarayıcısı okur: ya Mojang'ın herkese açık sunucusundaki resmî sürüm dosyalarından ya da oyuncunun kendi Minecraft dosyasından. Yalnız bu cihazda saklanır.
 // Sitede Minecraft görüntüsü yoktur; mojang.txt ve esleme.txt yalnız ad, yer ve koordinat listesidir.
@@ -886,14 +825,6 @@ const dokuDepo = async (kip, yap) => {
     return sonuc?.result
   } finally { db.close() }
 }
-/** kurulu dokuların künyesi; site düzeni değiştiyse eskisi kullanılamaz */
-const dokuKunye = async () => {
-  try {
-    const k = await dokuDepo('readonly', d => d.get('kunye'))
-    return k?.duzen === DOKU_DUZENI ? k : undefined
-  } catch {}
-}
-const dokuSil = () => dokuDepo('readwrite', d => { d.clear() })
 
 // ---- dosyaya parça parça erişim: 600 MB'lık apk belleğe alınmaz
 const blobKaynak = b => ({ boy: b.size, oku: async (bas, son) => new Uint8Array(await b.slice(bas, son).arrayBuffer()), alt: (bas, boy) => blobKaynak(b.slice(bas, bas + boy)), akis: () => b.stream() })
@@ -1334,13 +1265,14 @@ const dokuYerlestir = async ({ dosyalar, satirlar, tarifler, asilBoy, tga, ag },
   }
   const atlas = {}
   for (const a of Object.keys(ATLASLAR)) atlas[a] = await kendi(ATLASLAR[a])
-  const cikti = new Map(), sayi = { karo: 0, tek: 0 }
+  const cikti = new Map(), sayi = { karo: 0, tek: 0 }, levhalar = {}
   let n = 0
   for (const [t, c] of isler) {
     if (++n % 400 === 0) { ilerle('Dokular yerleştiriliyor', .8 + n / isler.length * .12); await new Promise(r => setTimeout(r)) }
     if (t[0] === 't') {
       const w = +t[2], h = +t[3], g = await ciz(c, w, h, /gui\/(widgets|icons|bars)$/.test(t[1]) && `launcher/${t[1].split('/').at(-1)}.png`)
       if (!g) continue
+      if (t[1].startsWith('arayuz/harf_')) { levhalar[t[1].slice(12)] = g; continue } // yazı tipine dönüşür, resim olarak saklanmaz
       const o = bosGoruntu(w, h)
       acilimYaz(o, 0, 0, w, h, g)
       cikti.set(t[1], await adresYap(o))
@@ -1358,7 +1290,7 @@ const dokuYerlestir = async ({ dosyalar, satirlar, tarifler, asilBoy, tga, ag },
   if (sayi.karo < 200) throw new Error('Bu dosyadaki dokular tanınamadı.')
   ilerle('Kaydediliyor', .93)
   for (const a of Object.keys(atlas)) cikti.set(a, await adresYap(atlas[a]))
-  // launcher'ın kendi yer kesiti de aynı dokularla
+  // launcher'ın kendi karoları da aynı dokularla
   const l = await kendi('launcher/doku.png')
   for (const [n, [a, x, y, renk]] of Object.entries(KARO_YERI)) {
     const i = KAROLAR.indexOf(n), k = bosGoruntu(16, 16)
@@ -1367,25 +1299,226 @@ const dokuYerlestir = async ({ dosyalar, satirlar, tarifler, asilBoy, tga, ag },
     for (let q = 0; q < 16; q++) for (let p = 0; p < 16; p++) pikselKopya(l, i % 16 * 16 + p, (i >> 4) * 16 + q, b, p, q)
   }
   cikti.set('launcher-doku', await adresYap(l))
+  try { const y = levhalar.ascii && yaziKur(levhalar); if (y) cikti.set('arayuz/yazi', y) } catch (h) { console.warn('yazı tipi kurulamadı', h) }
   const kunye = { duzen: DOKU_DUZENI, ...bilgi, ...sayi, tarih: Date.now() }
   await dokuDepo('readwrite', d => { d.clear(); for (const [k, v] of cikti) d.put(v, k); d.put(kunye, 'kunye') })
   ilerle('Hazır', 1)
   return kunye
 }
 
-// ---------------------------------------------------------------- launcher
+// ---------------------------------------------------------------- ana menünün arkasındaki manzara
+// Kendi arazimiz: küçük bir blok dünyası üretilir ve kamera ortasındayken altı yöne birer kare resmi çizilir. Dokular launcher'ın karolarıdır (kuruluysa oyuncunun Minecraft dokuları).
+/** tek başına çalışır (Worker içinde): dışarıdan hiçbir şey kullanmaz */
+const manzaraIsci = () => {
+  const ciz = ({ boy, karolar, en, sira, tohum, yuzler }, gonder) => {
+    const karma = (x, y, s) => {
+      let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s + tohum * 97, 1274126177)) | 0
+      n = Math.imul(n ^ (n >>> 13), 1274126177)
+      return ((n ^ (n >>> 16)) >>> 0) / 4294967296
+    }
+    const gurultu = (x, y, s) => {
+      const X = Math.floor(x), Y = Math.floor(y), u = x - X, v = y - Y, U = u * u * (3 - 2 * u), V = v * v * (3 - 2 * v)
+      const a = karma(X, Y, s), b = karma(X + 1, Y, s), c = karma(X, Y + 1, s), d = karma(X + 1, Y + 1, s)
+      return (a + (b - a) * U) * (1 - V) + (c + (d - c) * U) * V
+    }
+    const kat = (x, y, s) => gurultu(x, y, s) * .55 + gurultu(x * 2.1, y * 2.1, s + 1) * .3 + gurultu(x * 4.3, y * 4.3, s + 2) * .15
+    // ---- bloklar: [üst, yan, alt]; capraz: iki çapraz yüzey; delik: yaprak
+    const TUR = [null, ['grass_block_top', 'grass_block_side', 'dirt'], ['dirt'], ['stone'], ['sand'], ['water_still'], ['oak_log_top', 'oak_log', 'oak_log_top'], ['oak_leaves'], ['birch_log_top', 'birch_log', 'birch_log_top'], ['birch_leaves'], ['short_grass'], ['poppy'], ['dandelion'], ['oxeye_daisy'], ['cornflower'], ['gravel'], ['snow', 'grass_block_snow', 'dirt'], ['spruce_log'], ['spruce_leaves'], ['coal_ore'], ['iron_ore']]
+    const yuz = new Int16Array(TUR.length * 3)
+    TUR.forEach((t, i) => { if (t) for (let k = 0; k < 3; k++) yuz[i * 3 + k] = sira[t[k] ?? t[0]] ?? sira.stone })
+    const YAPRAK = i => i === 7 || i === 9 || i === 18, CAPRAZ = i => i >= 10 && i <= 14
+    const N = 232, H = 112, SU = 30, orta = N / 2
+    const d = new Uint8Array(N * N * H), tepe = new Uint8Array(N * N)
+    const yer = (x, y, z) => (z * N + x) * H + y
+    const yukseklik = (x, z) => {
+      const uzak = Math.hypot(x - orta, z - orta)
+      const dag = Math.max(0, kat(x / 62, z / 62, 3) - .47) * 150 * Math.min(1, Math.max(0, uzak - 22) / 60)
+      let h = 33 + (kat(x / 38, z / 38, 9) - .5) * 20 + dag + (gurultu(x / 7, z / 7, 21) - .5) * 2
+      const nehir = Math.abs(kat(x / 64 + 40, z / 64, 14) - .5) * 64 // vadi
+      if (nehir < 9) h = Math.min(h, 26 + nehir * nehir * .16)
+      return Math.max(3, Math.round(h < 60 ? h : 60 + (H - 74) * (1 - Math.exp((60 - h) / 34))))
+    }
+    for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) tepe[z * N + x] = yukseklik(x, z)
+    for (let z = 0; z < N; z++) {
+      for (let x = 0; x < N; x++) {
+        const h = tepe[z * N + x], k = (a, b) => tepe[Math.min(N - 1, Math.max(0, z + b)) * N + Math.min(N - 1, Math.max(0, x + a))]
+        const egim = Math.max(Math.abs(h - k(2, 0)), Math.abs(h - k(-2, 0)), Math.abs(h - k(0, 2)), Math.abs(h - k(0, -2)))
+        const kum = h <= SU + 1 && karma(x >> 2, z >> 2, 31) < .8
+        const ust = h > 64 + karma(x, z, 5) * 4 ? 16 : egim > 4 ? 3 : kum ? 4 : h < SU ? 2 : 1
+        for (let y = 0; y < h; y++) {
+          const m = karma(x * 7 + y, z * 3 + y * 11, 41)
+          d[yer(x, y, z)] = y === h - 1 ? ust : y > h - 5 && ust !== 3 ? ust === 4 ? 4 : 2 : m < .018 ? 19 : m > .992 ? 20 : 3
+        }
+        for (let y = h; y < SU; y++) d[yer(x, y, z)] = 5
+        if (ust === 1) { // çimen ve çiçek öbekleri
+          const r = karma(x, z, 51), oba = gurultu(x / 9, z / 9, 52)
+          if (r < .05 + oba * .22) d[yer(x, h, z)] = 10
+          else if (oba > .62 && r > .9) d[yer(x, h, z)] = 11 + Math.floor(karma(x >> 3, z >> 3, 53) * 4)
+        }
+      }
+    }
+    for (let a = 0; a < N / 6; a++) {
+      for (let b = 0; b < N / 6; b++) {
+        const x = a * 6 + Math.floor(karma(a, b, 61) * 5), z = b * 6 + Math.floor(karma(a, b, 62) * 5)
+        if (x < 4 || z < 4 || x > N - 5 || z > N - 5 || Math.hypot(x - orta, z - orta) < 9) continue
+        const h = tepe[z * N + x], orman = gurultu(x / 30, z / 30, 63)
+        if (d[yer(x, h - 1, z)] !== 1 && d[yer(x, h - 1, z)] !== 16 || karma(a, b, 64) > orman * 1.15 - .1) continue
+        const cam = h > 50, hus = !cam && karma(x >> 5, z >> 5, 65) < .38, kutuk = cam ? 17 : hus ? 8 : 6, dal = cam ? 18 : hus ? 9 : 7, boyu = (cam ? 6 : hus ? 5 : 4) + Math.floor(karma(a, b, 66) * 3)
+        const koy = (X, Y, Z, t) => { const i = yer(X, Y, Z); if (!d[i] || CAPRAZ(d[i])) d[i] = t }
+        for (let y = h + (cam ? 2 : boyu - 3); y <= h + boyu + (cam ? 1 : 0); y++) {
+          const us = h + boyu - y, r = cam ? us < 0 ? 0 : us === 0 ? 1 : us % 2 ? 2 : 1 : us > 1 ? 2 : 1
+          for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) {
+            if (Math.abs(i) === r && Math.abs(j) === r && r > 0 && (cam || us === 0 || karma(x + i, z + j, y) < .5)) continue
+            koy(x + i, y, z + j, dal)
+          }
+        }
+        for (let y = h; y < h + boyu; y++) d[yer(x, y, z)] = kutuk
+      }
+    }
+    // gölge: üstü yaprakla ya da taşla örtülü yerler loştur
+    for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { let y = H - 1; while (y > 0 && (!d[yer(x, y, z)] || CAPRAZ(d[yer(x, y, z)]) || d[yer(x, y, z)] === 5)) y--; tepe[z * N + x] = y }
+    let zemin = 0
+    for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) zemin = Math.max(zemin, tepe[(orta + i) * N + orta + j])
+    const kx = orta + .5, ky = Math.max(zemin, SU) + 6.4, kz = orta + .5, UZAK = N / 2 - 4, SIS = UZAK * .62
+    const gunes = [.52, .5, -.69]
+    const gok = (x, y, z, o) => { // yön birim uzunlukta
+      const t = Math.max(0, Math.min(1, y * 1.5 + .06)), k = t ** .7
+      let r = 186 - 72 * k, g = 212 - 46 * k, b = 255
+      const s = x * gunes[0] + y * gunes[1] + z * gunes[2]
+      if (s > .9) { const p = (s - .9) * 3.2; r += (255 - r) * p * p; g += (250 - g) * p * p; b += (225 - b) * p * p }
+      // kare güneş
+      const a = Math.atan2(x, -z) - Math.atan2(gunes[0], -gunes[2]), e = Math.asin(y) - Math.asin(gunes[1])
+      if (Math.abs(a) * Math.cos(Math.asin(gunes[1])) < .055 && Math.abs(e) < .055) { r = 255; g = 253; b = 224 }
+      if (y > .02) { // bulutlar
+        const u = 46 / y, cx = kx + x * u, cz = kz + z * u
+        if (u < 900 && gurultu(Math.floor(cx / 9) * .34, Math.floor(cz / 9) * .34, 71) > .6) { const p = .82 * Math.max(0, 1 - u / 900); r += (255 - r) * p; g += (255 - g) * p; b += (255 - b) * p }
+      }
+      o[0] = r; o[1] = g; o[2] = b
+    }
+    const dolu = (x, y, z) => { if (y < 0 || y >= H || x < 0 || z < 0 || x >= N || z >= N) return 0; const t = d[yer(x, y, z)]; return t && !CAPRAZ(t) && t !== 5 ? 1 : 0 }
+    const KOSE = [1, .86, .72, .6]
+    const kose = (a, b, c) => KOSE[a && b ? 3 : a + b + c]
+    const g0 = [0, 0, 0]
+    for (const f of yuzler) {
+      const o = new Uint8ClampedArray(boy * boy * 4)
+      for (let py = 0; py < boy; py++) {
+        const v = (py + .5) / boy * 2 - 1
+        for (let px = 0; px < boy; px++) {
+          const u = (px + .5) / boy * 2 - 1
+          let dx = f === 1 ? 1 : f === 3 ? -1 : f === 2 ? -u : u, dy = f === 4 ? 1 : f === 5 ? -1 : -v, dz = f === 0 ? -1 : f === 2 ? 1 : f === 1 ? u : f === 3 ? -u : f === 4 ? -v : v
+          const L = 1 / Math.hypot(dx, dy, dz)
+          dx *= L; dy *= L; dz *= L
+          let x = Math.floor(kx), y = Math.floor(ky), z = Math.floor(kz)
+          const ax = dx > 0 ? 1 : -1, ay = dy > 0 ? 1 : -1, az = dz > 0 ? 1 : -1, ix = Math.abs(1 / dx), iy = Math.abs(1 / dy), iz = Math.abs(1 / dz)
+          let tx = (dx > 0 ? x + 1 - kx : kx - x) * ix, ty = (dy > 0 ? y + 1 - ky : ky - y) * iy, tz = (dz > 0 ? z + 1 - kz : kz - z) * iz
+          let R = 0, G = 0, B = 0, kalan = 1, son = 0, e = 1, t = 0
+          while (t < UZAK) {
+            if (tx < ty && tx < tz) { t = tx; tx += ix; x += ax; e = 0 } else if (ty < tz) { t = ty; ty += iy; y += ay; e = 1 } else { t = tz; tz += iz; z += az; e = 2 }
+            if (y < 0 || (y >= H && dy > 0)) break
+            if (y >= H || x < 0 || z < 0 || x >= N || z >= N) continue
+            const b = d[yer(x, y, z)]
+            if (!b || t >= UZAK) { if (son === 5) son = 0; continue }
+            if (b === 5 && son === 5) continue // suyun içi
+            let a1, a2, k, isik
+            if (CAPRAZ(b)) {
+              if (t > 60) continue
+              // iki çapraz yüzeyden yakını
+              const cik = Math.min(tx, ty, tz), X = kx - x, Z = kz - z
+              let en1 = 1e9
+              for (const [p, q] of [[1, -1], [1, 1]]) { // x - z = 0, x + z = 1
+                const bol = dx * p + dz * q, s = ((q > 0 ? 1 : 0) - X * p - Z * q) / bol
+                if (!(s >= t && s <= cik && s < en1)) continue // yüzeye tam yandan bakan ışında s sayı değildir
+                const U = X + dx * s, V = 1 - (ky + dy * s - y)
+                const c = ((sira0(yuz[b * 3], V) + Math.min(15, Math.max(0, Math.floor(U * 16)))) + (yuz[b * 3] % 16) * 16) * 4
+                if (karolar[c + 3] < 128) continue
+                en1 = s; a1 = c
+              }
+              if (en1 === 1e9) continue
+              const l = tepe[z * N + x] > y ? .72 : 1
+              R += karolar[a1] * l * kalan; G += karolar[a1 + 1] * l * kalan; B += karolar[a1 + 2] * l * kalan
+              const s = Math.max(0, (en1 - SIS) / (UZAK - SIS))
+              if (s) { gok(dx, dy, dz, g0); R += (g0[0] * s - karolar[a1] * l * s) * kalan; G += (g0[1] * s - karolar[a1 + 1] * l * s) * kalan; B += (g0[2] * s - karolar[a1 + 2] * l * s) * kalan }
+              kalan = 0
+              break
+            }
+            const X = kx + dx * t, Y = ky + dy * t, Z = kz + dz * t
+            if (e === 1) { a1 = X - x; a2 = Z - z; k = dy < 0 ? 0 : 2; isik = dy < 0 ? 1 : .5 } else if (e === 0) { a1 = dx > 0 ? Z - z : 1 - Z + z; a2 = 1 - Y + y; k = 1; isik = .62 } else { a1 = dz > 0 ? 1 - X + x : X - x; a2 = 1 - Y + y; k = 1; isik = .82 }
+            const no = yuz[b * 3 + k], c = ((no >> 4) * 16 + Math.min(15, Math.max(0, Math.floor(a2 * 16)))) * en * 4 + ((no & 15) * 16 + Math.min(15, Math.max(0, Math.floor(a1 * 16)))) * 4
+            if (YAPRAK(b) && karolar[c + 3] < 128 && t < 70) { son = b; continue }
+            // yüzün önündeki boşluk
+            const hx = e === 0 ? x - ax : x, hy = e === 1 ? y - ay : y, hz = e === 2 ? z - az : z
+            if (hx >= 0 && hz >= 0 && hx < N && hz < N && tepe[hz * N + hx] > hy) isik *= .74
+            if (t < 64 && b !== 5) { // köşelerde yumuşak gölge
+              let n, s, w, o1, nw, no1, sw, so, p = a1, q = a2
+              if (e === 1) { p = X - x; q = Z - z; w = dolu(hx - 1, hy, hz); o1 = dolu(hx + 1, hy, hz); n = dolu(hx, hy, hz - 1); s = dolu(hx, hy, hz + 1); nw = dolu(hx - 1, hy, hz - 1); no1 = dolu(hx + 1, hy, hz - 1); sw = dolu(hx - 1, hy, hz + 1); so = dolu(hx + 1, hy, hz + 1) } else if (e === 0) { p = Z - z; w = dolu(hx, hy, hz - 1); o1 = dolu(hx, hy, hz + 1); n = dolu(hx, hy + 1, hz); s = dolu(hx, hy - 1, hz); nw = dolu(hx, hy + 1, hz - 1); no1 = dolu(hx, hy + 1, hz + 1); sw = dolu(hx, hy - 1, hz - 1); so = dolu(hx, hy - 1, hz + 1) } else { p = X - x; w = dolu(hx - 1, hy, hz); o1 = dolu(hx + 1, hy, hz); n = dolu(hx, hy + 1, hz); s = dolu(hx, hy - 1, hz); nw = dolu(hx - 1, hy + 1, hz); no1 = dolu(hx + 1, hy + 1, hz); sw = dolu(hx - 1, hy - 1, hz); so = dolu(hx + 1, hy - 1, hz) }
+              const A = kose(w, n, nw), C = kose(o1, n, no1), D = kose(w, s, sw), E = kose(o1, s, so)
+              isik *= (A + (C - A) * p) * (1 - q) + (D + (E - D) * p) * q
+            }
+            let r = karolar[c] * isik, g = karolar[c + 1] * isik, bl = karolar[c + 2] * isik
+            const s = Math.max(0, (t - SIS) / (UZAK - SIS))
+            if (b === 5) { // suyun yüzü gökyüzünü biraz yansıtır, altı görünür
+              gok(dx, Math.abs(dy), dz, g0)
+              const y1 = .18 + .5 * (1 - Math.abs(dy)) ** 3
+              r += (g0[0] - r) * y1; g += (g0[1] - g) * y1; bl += (g0[2] - bl) * y1
+            }
+            if (s) { gok(dx, dy, dz, g0); r += (g0[0] - r) * s; g += (g0[1] - g) * s; bl += (g0[2] - bl) * s }
+            const pay = b === 5 && s < .4 ? .72 : 1
+            R += r * pay * kalan; G += g * pay * kalan; B += bl * pay * kalan
+            kalan *= 1 - pay
+            son = b
+            if (kalan < .02) { kalan = 0; break }
+          }
+          if (kalan) { gok(dx, dy, dz, g0); R += g0[0] * kalan; G += g0[1] * kalan; B += g0[2] * kalan }
+          const i = (py * boy + px) * 4
+          o[i] = R; o[i + 1] = G; o[i + 2] = B; o[i + 3] = 255
+        }
+      }
+      gonder(f, o)
+    }
+    /** karonun bu satırının levhadaki başı (piksel) */
+    function sira0 (no, V) { return ((no >> 4) * 16 + Math.min(15, Math.max(0, Math.floor(V * 16)))) * en }
+  }
+  return ciz
+}
+/** altı yüzü çizer, biten her yüz için `yuz(no, tuval)` çağrılır; işi ayrı bir iş parçacığı yapar */
+const manzaraCiz = (boy, tohum, yuz) => new Promise((tamam, hata) => {
+  const [cv, c] = tuval(doku.width, doku.height)
+  c.drawImage(doku, 0, 0)
+  const veri = { boy, karolar: c.getImageData(0, 0, cv.width, cv.height).data, en: cv.width, sira: SIRA, tohum, yuzler: [0, 1, 3, 2, 4, 5] }
+  let n = 0
+  const al = (f, o) => {
+    const [t, b] = tuval(boy, boy)
+    b.putImageData(new ImageData(o, boy, boy), 0, 0)
+    yuz(f, t)
+    if (++n === 6) { isci?.terminate(); tamam() }
+  }
+  let isci
+  try {
+    const adres = URL.createObjectURL(new Blob([`const ciz = (${manzaraIsci})()\nonmessage = e => ciz(e.data, (f, o) => postMessage([f, o], [o.buffer]))`], { type: 'text/javascript' }))
+    isci = new Worker(adres)
+    isci.onmessage = e => al(...e.data)
+    isci.onerror = e => { e.preventDefault(); isci.terminate(); isci = undefined; if (!n) burada() }
+    isci.postMessage(veri)
+  } catch { burada() }
+  /** iş parçacığı açılamazsa küçük çizilir */
+  function burada () {
+    try { manzaraIsci()({ ...veri, boy: boy = Math.min(boy, 160) }, al) } catch (h) { hata(h) }
+  }
+})
+
+// ---------------------------------------------------------------- menüler
 const $ = (s, kok = document) => kok.querySelector(s)
 const el = (ad, ozellik = {}, ...cocuk) => {
   const e = document.createElement(ad)
   for (const [k, v] of Object.entries(ozellik)) {
     if (k.startsWith('on')) e.addEventListener(k.slice(2), v)
-    else if (k === 'sinif') e.className = v
+    else if (k === 'sinif') e.className = v ?? ''
     else if (v !== undefined && v !== false) e.setAttribute(k, v === true ? '' : v)
   }
   e.append(...cocuk.filter(x => x !== undefined && x !== false && x !== null))
   return e
 }
-const KAPALI = window.SUNUCU_KAPALI === true // dışarıya bağlanamayan görünüm: yalnız tek oyunculu
+const KAPALI = window.SUNUCU_KAPALI === true // dışarıya bağlanamayan görünüm (Claude içindeki önizleme): yalnız tek oyunculu
 const UYGULAMA = window.UYGULAMA === true // telefon uygulaması (APK): sunuculara doğrudan bağlanır
 const DOKUNMATIK = matchMedia('(pointer: coarse)').matches
 const SAKIN = matchMedia('(prefers-reduced-motion: reduce)')
@@ -1397,228 +1530,108 @@ const tusBoyu = k => Object.fromEntries(Object.entries(TUS).map(([ad, b]) => [ad
 const durum = {
   ad: 'Oyuncu' + (100 + Math.floor(Math.random() * 900)),
   ayar: { renderDistance: bellek >= 8 ? 5 : bellek >= 4 ? 4 : 3, volume: 50, mouseSensX: 50, touchControlsSize: tusBoyu(1.1) },
-  surum: KATMAN[0].surumler[0], kip: 'creative', sunucular: [], sunucuSurum: {},
+  surum: SURUM[0][0], kip: 'creative', sunucular: [],
 }
 try { Object.assign(durum, JSON.parse(localStorage.getItem('blokweb') ?? '{}')) } catch {}
+durum.ayar.shader ??= 'vanilla' // isteyen Seçenekler'den açar
+if (!SURUM.some(s => s[0] === durum.surum)) durum.surum = SURUM[0][0]
 const kaydet = () => { try { localStorage.setItem('blokweb', JSON.stringify(durum)) } catch {} }
-const katmanBul = v => KATMAN.findIndex(L => L.surumler.includes(v))
-/** kaydı bu sürümle açılmış bir dünya hangi katmanda durur */
-const yakinKatman = v => {
-  const i = katmanBul(v)
-  if (i >= 0) return i
-  const aile = s => (s ?? '').split('.').slice(0, 2).join('.')
-  return KATMAN.findIndex(L => L.surumler.some(s => aile(s) === aile(v)))
+kaydet()
+const yeniDunya = durum.taslak ??= { ad: '', tur: 'default', tohum: '' } // yazılanlar sayfa yenilenince de durur
+
+// ---- arayüz pikseli: ekran pikselinin tam katı
+const olcekle = () => {
+  const W = innerWidth, H = innerHeight, dpr = devicePixelRatio || 1, dik = W <= H, adim = dpr >= 2 ? 1 : .5
+  const s = Math.min(4, Math.max(1.5, Math.min(W / (dik ? 206 : 380), H / (dik ? 340 : 190))))
+  document.documentElement.style.setProperty('--s', Math.max(1, Math.floor(s * dpr / adim + .02) * adim) / dpr + 'px')
 }
 
-let acik = Math.max(0, katmanBul(durum.surum)) // kazılmış katman
-let dunyalar = []
-let secili // seçili kayıtlı dünya; yoksa yeni dünya
-const yeniDunya = durum.taslak ??= { ad: '', tur: 'default', tohum: '', ayrinti: false } // yazılanlar sayfa yenilenince de durur
-
-// ---- yer kesiti
-let duzen
-const liste = $('#katmanlar'), oynaGorunum = $('#oyna')
-const duzenKur = () => {
-  const W = oynaGorunum.clientWidth, dar = !matchMedia('(min-width: 700px)').matches
-  const sutun = Math.min(W, 960), kuyu = Math.max(0, Math.floor((W - sutun) / 2 / K))
-  const enCok = Math.floor(W / K) - kuyu - 2 // sağda en az bir sıra blok kalsın
-  const boy = Math.min(dar ? enCok : 27, enCok)
-  duzen = { W: Math.ceil(W / K), kuyu, boy, dar, genislik: W, agaclar: [] }
-  const r = document.documentElement.style
-  r.setProperty('--kuyu', kuyu * K + 'px')
-  r.setProperty('--tunel', boy * K + 'px')
+// ---- ekranlar arası geçiş; telefonun geri tuşu bir önceki ekrana döner
+const CIZ = {}, yol = []
+let simdiki, frame, sus = 0
+const yuk = $('#yukleme')
+const goster = ad => {
+  simdiki = ad
+  for (const e of document.querySelectorAll('.ekran')) e.hidden = e.id !== ad
+  document.body.classList.toggle('icerde', ad !== 'ana')
+  CIZ[ad]?.()
+  gecmis()
 }
-const tunelBoyu = i => duzen.boy - (duzen.boy > 12 ? Math.floor(karma(i, 9, 2) * 7) : karma(i, 9, 2) < .45 ? 1 : 0)
-const katmanDuzeni = i => ({
-  ...duzen,
-  boy: i === acik ? duzen.boy : tunelBoyu(i),
-  kapali: duzen.kuyu + tunelBoyu(i),
-  ustBoy: i === 0 ? 0 : i - 1 === acik ? duzen.boy : tunelBoyu(i - 1),
+const git = ad => { yol.push(simdiki); goster(ad) }
+const geri = () => goster(yol.pop() ?? 'ana')
+const gecmis = () => {
+  const gerek = !['ana', 'kurulum'].includes(simdiki) || !yuk.hidden || !!frame
+  if (gerek && !history.state?.blokweb) history.pushState({ blokweb: true }, '')
+  else if (!gerek && history.state?.blokweb && !sus) { sus++; history.back() }
+}
+addEventListener('popstate', () => {
+  if (sus) sus--
+  else if (frame && yuk.hidden) { try { frame.contentWindow.blokwebDuraklat?.() } catch {} } else if (!yuk.hidden) vazgec()
+  else if (!['ana', 'kurulum'].includes(simdiki)) return geri()
+  gecmis()
 })
-const boyayiCiz = (i, H, t = 1) => katmanCiz($('canvas', liste.children[i]), i, duzen.W, H, katmanDuzeni(i), i === acik, t)
+addEventListener('keydown', e => { if (e.key === 'Escape' && yuk.hidden && !frame && !$('dialog') && !['ana', 'kurulum'].includes(simdiki)) geri() })
 
-const gokYenile = () => {
-  const gok = $('#gok'), H = Math.round(gok.clientHeight / K), ad = $('#ad')
-  ad.textContent = durum.ad
-  ad.setAttribute('aria-label', `Oyuncu adı: ${durum.ad}. Değiştir`)
-  const h1 = $('h1', gok)
-  ad.style.left = (H > 3 ? (duzen.kuyu + 2) * K : h1.offsetLeft + h1.offsetWidth + 22) + 'px' // alçak gökyüzünde tabela başlığın yanında
-  const x = ad.offsetLeft, w = ad.offsetWidth, sagUc = Math.max(x + w, h1.offsetLeft + h1.offsetWidth)
-  duzen.gunes = Math.round((sagUc + 40) / 2)
-  const bos = Math.ceil((sagUc + 84) / K), son = Math.floor(duzen.genislik / K)
-  duzen.agaclar = [son - 2, son - 6, son - 13, son - 17].filter(a => a - 1 >= bos)
-  const gece = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
-  gokCiz($('canvas', gok), duzen.W, H, duzen, gece, { x, y: ad.offsetTop, w, h: ad.offsetHeight })
+// ---- parçalar
+const dugme = (yazi, yap, { sinif = '', kapali = false } = {}) => el('button', { type: 'button', sinif: 'd ' + sinif, disabled: kapali, onclick: yap }, yazi)
+const alan = (ad, girdi) => el('label', { sinif: 'alan' }, ad, girdi)
+const birak = e => { if (e.key === 'Enter') e.target.blur() }
+const surgu = (ad, deger, enAz, enCok, adim, yaz, sec) => {
+  const y = el('span', {}, `${ad}: ${yaz(deger)}`)
+  return el('label', { sinif: 'surgu' }, el('input', { type: 'range', min: enAz, max: enCok, step: adim, value: deger, 'aria-label': ad, oninput: e => { const x = +e.target.value; y.textContent = `${ad}: ${yaz(x)}`; sec(x); kaydet() } }), y)
 }
+/** her basışta sıradaki seçeneğe geçen düğme */
+const cevir = (ad, secenekler, al, sec, ozellik) => {
+  const yaz = () => `${ad}: ${secenekler.find(s => s[0] === al())?.[1] ?? 'Özel'}`
+  return dugme(yaz(), e => { sec(secenekler[(secenekler.findIndex(s => s[0] === al()) + 1) % secenekler.length][0]); kaydet(); e.target.textContent = yaz() }, ozellik)
+}
+const ekranKur = (id, baslik, govde, ...alt) => {
+  const e = $('#' + id), kay = $('.liste, .form', e)?.scrollTop
+  e.replaceChildren(el('header', {}, el('h1', {}, baslik)), el('div', { sinif: 'cizgi' }), govde, el('div', { sinif: 'cizgi alt' }), el('div', { sinif: 'altlik' }, ...alt.filter(Boolean)))
+  if (kay) govde.scrollTop = kay
+}
+const liste = (ad, kayitlar, ...alt) => el('div', { sinif: 'liste' }, kayitlar.length > 0 && el('div', { sinif: 'ic', role: 'listbox', 'aria-label': ad }, ...kayitlar), ...alt)
+/** listenin bir satırı: ilk dokunuş seçer, seçiliye dokunmak açar */
+const kayit = ({ secili, simge, gir, sec }, baslik, ...satir) => el('button', { type: 'button', sinif: 'kayit', role: 'option', 'aria-selected': String(secili), onclick: sec }, el('span', { sinif: gir ? 'resim gir' : 'resim' }, simge), el('span', { sinif: 'yazi' }, baslik instanceof Node ? baslik : el('span', {}, baslik), ...satir.map(s => s instanceof Node ? s : el('span', {}, s))))
+const not = (...yazi) => el('p', { sinif: 'not' }, ...yazi)
+const dis = (yazi, adres, ek = {}) => el('a', { href: adres, target: '_blank', rel: 'noopener', ...ek }, yazi)
 
-const dunyaOf = i => dunyalar.filter(d => yakinKatman(d.surum) === i)
-const dugmeSec = (secenekler, deger, sec, ad) => el('div', { sinif: 'anahtar', role: 'group', 'aria-label': ad }, ...secenekler.map(([d, yazi]) => el('button', { type: 'button', 'aria-pressed': String(d === deger), onclick: () => sec(d) }, yazi)))
-
-/** kazılmış katmanın içi */
-const magaraKur = i => {
-  const L = KATMAN[i], kutu = $('.magara', liste.children[i]), buradakiler = dunyaOf(i)
-  if (secili && !buradakiler.includes(secili)) secili = undefined
-  if (!L.surumler.includes(durum.surum)) durum.surum = L.surumler[0]
-  const [blok, esya] = SAYILAR[durum.surum] ?? []
-  const yenile = () => { magaraKur(i); boyutla(i) }
-  const secenek = el('div', { sinif: 'secenek' })
-  if (!secili) {
-    if (L.surumler.length > 1) secenek.append(dugmeSec(L.surumler.map(s => [s, s]), durum.surum, s => { durum.surum = s; kaydet(); yenile() }, 'Kesin sürüm'))
-    const kip = dugmeSec([['creative', 'Yaratıcı'], ['survival', 'Hayatta kalma']], durum.kip, k => { durum.kip = k; kaydet(); yenile() }, 'Oyun kipi')
-    const ayrinti = (el('button', { type: 'button', sinif: 'ayrinti', 'aria-expanded': String(yeniDunya.ayrinti), onclick: () => { yeniDunya.ayrinti = !yeniDunya.ayrinti; yenile() } }, yeniDunya.ayrinti ? 'Gizle' : 'Ad, tür, tohum'))
-    secenek.append(...L.surumler.length === 2 ? [ayrinti, kip] : [kip, ayrinti]) // iki satıra sığsın
-  }
-  const alanlar = !secili && yeniDunya.ayrinti && el('div', { sinif: 'alanlar' },
-    el('label', { sinif: 'alan' }, el('span', {}, 'Dünya adı'), el('input', { maxlength: 40, value: yeniDunya.ad, placeholder: yeniAd(), autocomplete: 'off', oninput: e => { yeniDunya.ad = e.target.value; kaydet(); dugmeYenile() } })),
-    el('label', { sinif: 'alan' }, el('span', {}, 'Tür'), (() => {
-      const s = el('select', { onchange: e => { yeniDunya.tur = e.target.value; kaydet() } }, ...[['default', 'Tepeler, nehirler, mağaralar'], ['flat', 'Düz'], ['empty', 'Boş']].map(([d, y]) => el('option', { value: d }, y)))
-      s.value = yeniDunya.tur
-      return s
-    })()),
-    el('label', { sinif: 'alan' }, el('span', {}, 'Tohum'), el('input', { maxlength: 60, value: yeniDunya.tohum, placeholder: 'Boş bırakırsan rastgele', autocomplete: 'off', oninput: e => { yeniDunya.tohum = e.target.value; kaydet() } })))
-  const sandiklar = buradakiler.length > 0 && el('div', { sinif: 'sandiklar', role: 'group', 'aria-label': 'Dünyalar' },
-    el('button', { type: 'button', sinif: 'sandik', 'aria-pressed': String(!secili), onclick: () => { secili = undefined; yenile() } }, el('span', {}, 'Yeni dünya'), el('i', { sinif: 'bos piksel', 'aria-hidden': 'true' }, '+')),
-    ...buradakiler.map(d => el('button', { type: 'button', sinif: 'sandik', 'aria-pressed': String(d === secili), onclick: () => { secili = d; yenile() } }, el('span', {}, d.ad), simge(d === secili ? 'sandik_acik' : 'sandik'))))
-  const kay = $('.sandiklar', kutu)?.scrollLeft
-  kutu.replaceChildren(
-    el('div', { sinif: 'tanit' }, el('h2', { sinif: 'piksel' }, secili?.surum ?? durum.surum), el('p', {}, L.yeni), blok ? el('p', {}, `${blok} blok, ${esya} eşya`) : '', el('button', { type: 'button', sinif: 'bag', onclick: dokuPenceresi }, dokuVar() ? 'Dokular: Minecraft' : 'Minecraft dokularını ekle')),
-    ...[secenek.childElementCount > 0 && secenek, alanlar, sandiklar].filter(Boolean))
-  if (kay) $('.sandiklar', kutu).scrollLeft = kay
-  const r = document.documentElement.style
-  r.setProperty('--renk', L.renk)
-  dugmeYenile()
-}
-/** mağaranın boyu içeriğe göre, blok sayısına yuvarlanır */
-const magaraBoyu = i => {
-  const kutu = $('.magara', liste.children[i])
-  kutu.style.height = ''
-  return Math.max(duzen.dar ? 5 : 6, Math.ceil((kutu.offsetHeight + (($('.sandiklar', kutu)) ? 3 : 12)) / K))
-}
-const boyutla = i => {
-  const H = magaraBoyu(i), li = liste.children[i], kutu = $('.magara', li)
-  li.style.height = H * K + 'px'
-  // sandıklar zemine otursun
-  kutu.style.height = H * K + 'px'
-  boyayiCiz(i, H)
-}
-let kazi = 0
-const katmanAc = (i, kaydir = true) => {
-  if (i === acik && liste.children[i].hasAttribute('aria-current')) return
-  const eski = acik, yeniLi = liste.children[i], eskiLi = liste.children[eski]
-  const ustBas = yeniLi.getBoundingClientRect().top
-  acik = i
-  durum.surum = KATMAN[i].surumler.includes(durum.surum) ? durum.surum : KATMAN[i].surumler[0]
-  secili = dunyaOf(i)[0]
-  kaydet()
-  eskiLi.removeAttribute('aria-current')
-  eskiLi.style.height = ''
-  yeniLi.setAttribute('aria-current', 'true')
-  boyayiCiz(eski, 2)
-  if (liste.children[eski + 1] && eski + 1 !== i) boyayiCiz(eski + 1, 2)
-  magaraKur(i)
-  const H = magaraBoyu(i)
-  oynaGorunum.scrollTop += yeniLi.getBoundingClientRect().top - ustBas // dokunulan satır parmağın altında kalsın
-  if (liste.children[i + 1]) boyayiCiz(i + 1, 2)
-  const bitir = () => {
-    yeniLi.classList.remove('aciliyor')
-    boyutla(i)
-  }
-  if (SAKIN.matches) bitir()
-  else {
-    const bas = performance.now(), no = ++kazi
-    yeniLi.classList.add('aciliyor')
-    const adim = simdi => {
-      if (no !== kazi || acik !== i) return yeniLi.classList.remove('aciliyor')
-      const t = Math.min(1, (simdi - bas) / 300)
-      if (t >= 1) return bitir()
-      yeniLi.style.height = (2 + (H - 2) * (1 - (1 - t) ** 3)) * K + 'px'
-      boyayiCiz(i, H, t)
-      requestAnimationFrame(adim)
-    }
-    adim(bas)
-  }
-  if (kaydir) setTimeout(() => {
-    const ust = yeniLi.getBoundingClientRect().top - oynaGorunum.getBoundingClientRect().top, boy = H * K, gorunen = oynaGorunum.clientHeight
-    const fark = ust < 0 || boy > gorunen ? ust : Math.max(0, ust + boy + 20 - gorunen)
-    if (fark) oynaGorunum.scrollBy({ top: fark, behavior: SAKIN.matches ? 'auto' : 'smooth' })
-  }, SAKIN.matches ? 0 : 310)
-}
-const katmanlariKur = () => {
-  liste.replaceChildren(...KATMAN.map((L, i) => {
-    const li = el('li', { sinif: 'katman' }, el('canvas', { 'aria-hidden': 'true' }), el('button', { type: 'button', sinif: 'tunel', onclick: () => katmanAc(i) }, el('b', { sinif: 'piksel' }, L.surumler[0]), el('span', {}, L.yeni)), el('div', { sinif: 'magara' }))
-    if (i === acik) li.setAttribute('aria-current', 'true')
-    return li
-  }))
-}
-const hepsiniCiz = () => {
-  duzenKur()
-  gokYenile()
-  KATMAN.forEach((_, i) => {
-    if (i === acik) { magaraKur(i); boyutla(i) } else boyayiCiz(i, 2)
-  })
-}
-
-// ---- büyük düğme
-const yeniAd = () => {
-  const adlar = new Set(dunyalar.map(d => d.ad))
-  let n = 1
-  while (adlar.has(`Dünya ${n}`)) n++
-  return `Dünya ${n}`
-}
-const KIP = { creative: 'yaratıcı', survival: 'hayatta kalma' }
-const dugmeYenile = () => {
-  $('#basla b').textContent = secili ? 'Devam et' : 'Oyna'
-  $('#basla span').textContent = secili ? `${secili.ad}, ${secili.surum ?? durum.surum}` : `${yeniDunya.ad.trim() || 'Yeni dünya'}, ${durum.surum}, ${KIP[durum.kip]}`
-}
-const oyna = () => {
-  if (secili) return dunyaAc(secili)
-  navigator.storage?.persist?.().catch(() => {}) // dünyalar yer açmak için silinmesin
-  baslat({ kind: 'newWorld', name: yeniDunya.ad.trim() || yeniAd(), version: durum.surum, mode: durum.kip, type: yeniDunya.tur, seed: yeniDunya.tohum.trim() }, acik)
-}
-const dunyaAc = d => baslat({ kind: 'world', folder: d.klasor }, Math.max(0, yakinKatman(d.surum)))
-
-// ---- sekmeler
-let sekme = 'oyna'
-const sekmeAc = ad => {
-  sekme = ad
-  for (const g of document.querySelectorAll('.gorunum')) g.hidden = g.id !== ad
-  for (const b of $('#sekmeler').children) b.dataset.sekme === ad ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')
-  if (ad === 'oyna' && duzen?.W !== Math.ceil(oynaGorunum.clientWidth / K)) hepsiniCiz()
-  if (ad === 'dunyalar') dunyalariCiz()
-  if (ad === 'sunucular') sunuculariCiz()
-  if (ad === 'ayarlar') ayarlariCiz()
-}
-
-// ---- pencereler
-const pencere = (baslik, icerik, { tamam = 'Tamam', vazgec = 'Vazgeç', tehlike = false, onTamam } = {}) => new Promise(sonuc => {
-  const hata = el('p', { sinif: 'hata', role: 'alert', hidden: true, style: 'color:var(--tehlike)' })
-  const onay = el('button', { type: 'submit', sinif: 'dugme ana' }, tamam)
-  if (tehlike) onay.className = 'dugme tehlike'
+/** onay ya da kısa form; vazgeçilirse undefined döner */
+const pencere = (baslik, icerik, { tamam = 'Tamam', vazgec = 'İptal', onTamam } = {}) => new Promise(sonuc => {
+  const hata = el('p', { sinif: 'hata', role: 'alert', hidden: true }), onay = el('button', { type: 'submit', sinif: 'd' }, tamam)
   const d = el('dialog', { 'aria-label': baslik }, el('form', {
     method: 'dialog',
     onsubmit: async e => {
       e.preventDefault()
       hata.hidden = true
       onay.disabled = true
-      try {
-        const cevap = onTamam ? await onTamam() : true
-        cevapla(cevap ?? true)
-      } catch (h) {
-        hata.textContent = h.message
-        hata.hidden = false
-      }
+      try { cevapla(await onTamam?.() ?? true) } catch (h) { hata.textContent = h.message; hata.hidden = false }
       onay.disabled = false
     },
-  }, el('h2', { sinif: 'piksel' }, baslik), ...[icerik].flat(), hata, el('div', { sinif: 'sira' }, vazgec && el('button', { type: 'button', sinif: 'dugme', onclick: () => cevapla(undefined) }, vazgec), onay)))
-  const cevapla = c => { d.close(); d.remove(); sonuc(c) }
+  }, el('h2', {}, baslik), ...[icerik].flat(), hata, el('div', { sinif: 'sira' }, onay, vazgec && el('button', { type: 'button', sinif: 'd', onclick: () => cevapla(undefined) }, vazgec))))
+  const cevapla = c => { d.close(); d.remove(); document.body.classList.toggle('pencereli', !!$('dialog')); sonuc(c) }
   d.addEventListener('cancel', e => { e.preventDefault(); cevapla(undefined) })
   document.body.append(d)
+  document.body.classList.add('pencereli')
   d.showModal()
 })
-const alan = (ad, girdi) => el('label', { sinif: 'alan' }, el('span', {}, ad), girdi)
+const bildir = (baslik, yazi) => pencere(baslik, el('p', {}, yazi), { vazgec: false })
+
+// ---- ana menü
+const SICRAMA = ['27 sürüm bir arada!', 'Tarayıcıda çalışır!', 'Kurulum yok!', 'Creeper arkanda!', 'Koyunlar artık yürüyor!', 'Telefonda bile!', 'Bir blok daha!', 'Dik aşağı kazma!', 'Gece olmadan ev yap!', 'Yatağını unutma!', 'Çayını al gel!', 'Önce odun topla!', 'Elmas derinde!', 'Dikey de oynanır!', 'Ağaca vur!', 'Mağara karanlık!']
+let sicrama = SICRAMA[Math.floor(Math.random() * SICRAMA.length)]
+CIZ.ana = () => {
+  $('#surum').textContent = `Sürüm Değiştir: ${durum.surum}`
+  $('#ad').textContent = durum.ad
+  $('#ad').setAttribute('aria-label', `Oyuncu adı: ${durum.ad}. Değiştir`)
+  $('#ana footer p').textContent = `BlokWeb ${durum.surum}`
+  const s = $('.sicrama'), yazi = el('span', {}, sicrama)
+  s.replaceChildren(yazi)
+  s.style.setProperty('--k', Math.min(1, 104 * parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s')) / yazi.offsetWidth)) // uzun yazı küçülür, ekrandan taşmaz
+}
 const adDegistir = async () => {
   const g = el('input', { value: durum.ad, maxlength: 16, autocomplete: 'username', autocapitalize: 'off', spellcheck: 'false' })
-  const cevap = pencere('Oyuncu adı', [alan('Sunucularda ve arkadaşlarının ekranında görünür', g)], {
+  const cevap = pencere('Oyuncu Adı', [alan('Sunucularda bu ad görünür', g)], {
     tamam: 'Kaydet',
     onTamam: () => {
       const ad = g.value.trim()
@@ -1628,10 +1641,22 @@ const adDegistir = async () => {
     },
   })
   g.select()
-  if (await cevap) { if (sekme === 'ayarlar') ayarlariCiz(); gokYenile() }
+  if (await cevap) CIZ[simdiki]?.()
 }
 
+// ---- sürüm değiştir
+CIZ.surumler = () => {
+  ekranKur('surumler', 'Sürüm Değiştir', liste('Sürümler', SURUM.map(([s, yeni]) => {
+    const [blok, esya] = SAYILAR[s] ?? []
+    return kayit({ secili: s === durum.surum, simge: surumSimgesi(s), sec: () => { if (durum.surum === s) return geri(); durum.surum = s; kaydet(); CIZ.surumler() } }, s, yeni, blok ? `${blok} blok, ${esya} eşya` : '')
+  }), not('Yeni dünyalar seçtiğin sürümle açılır. Eski dünyalar kendi sürümünde kalır, sunucuların sürümü kendiliğinden bulunur.')), dugme('Bitti', geri, { sinif: 'tam' }))
+}
+/** listeyi seçili satır görünecek şekilde açar */
+const surumAc = () => { git('surumler'); $('#surumler [aria-selected=true]')?.scrollIntoView({ block: 'center' }) }
+
 // ---- dünyalar
+const KIP = { creative: 'Yaratıcı', survival: 'Hayatta Kalma' }
+let dunyalar = [], seciliDunya
 const tarih = ms => {
   const dk = (Date.now() - ms) / 60000
   if (dk < 2) return 'az önce'
@@ -1641,8 +1666,8 @@ const tarih = ms => {
 const mb = b => (b / 1048576).toLocaleString('tr', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' MB'
 const dunyalariYenile = async () => {
   try { dunyalar = await dunyalariOku() } catch (h) { console.warn('dünyalar okunamadı', h); dunyalar = [] }
+  if (!dunyalar.some(d => d.klasor === seciliDunya)) seciliDunya = dunyalar[0]?.klasor
 }
-let acikSatir
 /** her cihazda sorunsuz ad: Türkçe harfler ve özel işaretler sadeleşir */
 const dosyaAdi = ad => ad.replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w. -]+/g, '_').trim() || 'dunya'
 const dosyaKaydet = (blob, ad) => {
@@ -1651,89 +1676,137 @@ const dosyaKaydet = (blob, ad) => {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 60000)
 }
-const dunyalariCiz = () => {
-  const kutu = $('#dunyalar > div')
-  const degisti = async () => { await dunyalariYenile(); secili = undefined; hepsiniCiz2(); dunyalariCiz() }
-  const yukle = el('input', { type: 'file', accept: '.zip,application/zip', hidden: true, onchange: async e => {
-    const dosya = e.target.files[0]
-    if (!dosya) return
-    const b = $('.yukle', kutu)
-    b.disabled = true
-    b.textContent = 'Yükleniyor…'
-    try {
-      acikSatir = await dunyaYukle(dosya)
-      await degisti()
-    } catch (h) {
-      dunyalariCiz()
-      pencere('Dünya yüklenemedi', el('p', {}, h.message), { vazgec: false })
-    }
-  } })
-  kutu.replaceChildren(
-    el('h2', { sinif: 'piksel' }, 'Dünyalar'),
-    el('p', { sinif: 'soluk' }, dunyalar.length ? UYGULAMA ? 'Uygulamanın içinde saklanır. Uygulamayı kaldırırsan dünyalar da silinir, önemli olanı indir.' : 'Bu tarayıcıda saklanır. Tarayıcı verisini silersen dünyalar da silinir, önemli olanı indir.' : 'Henüz dünya yok. Oyna sekmesinden bir sürüm seçip ilkini aç ya da bilgisayardaki Java dünyanı zip olarak yükle.'),
-    el('div', { sinif: 'liste' }, ...dunyalar.map(d => {
-      const acikMi = acikSatir === d.klasor
-      const bilgi = [d.surum, d.kip && KIP[d.kip], tarih(d.son), mb(d.boy)].filter(Boolean).join(', ')
-      return el('section', { sinif: 'satir' },
-        el('button', { type: 'button', 'aria-expanded': String(acikMi), onclick: () => { acikSatir = acikMi ? undefined : d.klasor; dunyalariCiz() } }, simge(acikMi ? 'sandik_acik' : 'sandik'), el('span', { sinif: 'bilgi' }, el('h3', {}, d.ad), el('span', { sinif: 'soluk' }, bilgi))),
-        acikMi && el('div', { sinif: 'sira' },
-          el('button', { type: 'button', sinif: 'dugme ana', onclick: () => dunyaAc(d) }, 'Aç'),
-          el('button', { type: 'button', sinif: 'dugme', onclick: async () => {
-            const g = el('input', { value: d.ad, maxlength: 40, autocomplete: 'off' })
-            const c = pencere('Adı değiştir', [alan('Yeni ad', g)], { tamam: 'Kaydet', onTamam: async () => { if (!g.value.trim()) throw new Error('Bir ad yaz.'); await dunyaAdlandir(d.klasor, g.value.trim()) } })
-            g.select()
-            if (await c) degisti()
-          } }, 'Adı değiştir'),
-          el('button', { type: 'button', sinif: 'dugme', onclick: async e => {
-            const b = e.currentTarget
-            b.disabled = true
-            b.textContent = 'Hazırlanıyor…'
-            try { await dosyaKaydet(await dunyaZip(d.klasor), dosyaAdi(d.ad) + '.zip') } catch (h) { pencere('İndirilemedi', el('p', {}, h.message), { vazgec: false }) }
-            b.disabled = false
-            b.textContent = 'Zip indir'
-          } }, 'Zip indir'),
-          el('button', { type: 'button', sinif: 'dugme tehlike', onclick: async () => {
-            if (await pencere('Dünya silinsin mi?', el('p', {}, `"${d.ad}" ${UYGULAMA ? 'telefonundan' : 'bu tarayıcıdan'} kalıcı olarak silinir, geri getirilemez.`), { tamam: 'Sil', tehlike: true, onTamam: () => dunyaSil(d.klasor) })) degisti()
-          } }, 'Sil')))
-    })),
-    el('div', { sinif: 'sira' }, el('button', { type: 'button', sinif: 'dugme yukle', onclick: () => yukle.click() }, 'Zip dünya yükle'), yukle))
+const dunyaAc = d => baslat({ kind: 'world', folder: d.klasor })
+const dunyaSec = el('input', { type: 'file', accept: '.zip,application/zip', hidden: true, onchange: async e => {
+  const dosya = e.target.files[0]
+  e.target.value = ''
+  if (!dosya) return
+  try {
+    const klasor = await dunyaYukle(dosya)
+    await dunyalariYenile()
+    seciliDunya = klasor
+  } catch (h) { bildir('Dünya Yüklenemedi', h.message) }
+  goster('dunyalar')
+} })
+CIZ.dunyalar = () => {
+  const d = dunyalar.find(x => x.klasor === seciliDunya)
+  ekranKur('dunyalar', 'Dünya Seç', liste('Dünyalar', dunyalar.map(x => kayit(
+    { secili: x === d, simge: surumSimgesi(x.surum), gir: true, sec: () => { if (x === d) return dunyaAc(x); seciliDunya = x.klasor; CIZ.dunyalar() } },
+    x.ad, `${tarih(x.son)}, ${mb(x.boy)}`, [KIP[x.kip], x.surum && `Sürüm: ${x.surum}`].filter(Boolean).join(', '))),
+  not(dunyalar.length ? UYGULAMA ? 'Dünyalar uygulamanın içinde durur. Uygulamayı kaldırırsan silinir.' : 'Dünyalar bu tarayıcıda durur. Site verisini silersen onlar da silinir, önemli olanı Düzenle’den zip olarak indir.' : 'Henüz dünya yok.')),
+  dugme('Seçili Dünyada Oyna', () => dunyaAc(d), { sinif: 'tam', kapali: !d }),
+  dugme('Yeni Dünya', () => git('yeni'), { sinif: 'iki' }),
+  dugme('Zip Yükle', () => dunyaSec.click()),
+  dugme('Düzenle', () => git('dunya'), { kapali: !d }),
+  dugme('Sil', async () => {
+    if (!await pencere('Bu dünyayı silmek istediğine emin misin?', el('p', {}, `“${d.ad}” sonsuza dek kaybolur!`), { tamam: 'Sil', onTamam: () => dunyaSil(d.klasor) })) return
+    await dunyalariYenile()
+    CIZ.dunyalar()
+  }, { kapali: !d }),
+  dugme('Geri', geri, { sinif: 'son' }))
 }
-const hepsiniCiz2 = () => { secili = dunyaOf(acik)[0]; dugmeYenile(); if (sekme === 'oyna') hepsiniCiz(); else duzen.W = 0 }
+/** dünya yokken doğrudan yeni dünya ekranı açılır */
+const tekOyunculu = () => { git('dunyalar'); if (!dunyalar.length) git('yeni') }
+
+const yeniAd = () => {
+  const adlar = new Set(dunyalar.map(d => d.ad))
+  let n = 1
+  while (adlar.has(n > 1 ? `Yeni Dünya (${n})` : 'Yeni Dünya')) n++
+  return n > 1 ? `Yeni Dünya (${n})` : 'Yeni Dünya'
+}
+const dunyaOlustur = () => {
+  navigator.storage?.persist?.().catch(() => {}) // dünyalar yer açmak için silinmesin
+  baslat({ kind: 'newWorld', name: yeniDunya.ad.trim() || yeniAd(), version: durum.surum, mode: durum.kip, type: yeniDunya.tur, seed: yeniDunya.tohum.trim() })
+}
+CIZ.yeni = () => {
+  const yaz = k => e => { yeniDunya[k] = e.target.value; kaydet() }
+  ekranKur('yeni', 'Yeni Dünya', el('div', { sinif: 'form' }, el('div', { sinif: 'ikili' },
+    alan('Dünya Adı', el('input', { maxlength: 40, value: yeniDunya.ad, placeholder: yeniAd(), autocomplete: 'off', enterkeyhint: 'done', oninput: yaz('ad'), onkeydown: birak })),
+    alan('Tohum', el('input', { maxlength: 60, value: yeniDunya.tohum, placeholder: 'Boşsa rastgele', autocomplete: 'off', enterkeyhint: 'done', oninput: yaz('tohum'), onkeydown: birak })),
+    dugme(`Sürüm: ${durum.surum}`, surumAc),
+    cevir('Oyun Modu', Object.entries(KIP), () => durum.kip, k => { durum.kip = k }),
+    cevir('Dünya Türü', [['default', 'Normal'], ['flat', 'Düz'], ['empty', 'Boş']], () => yeniDunya.tur, t => { yeniDunya.tur = t }))),
+  dugme('Dünyayı Oluştur', dunyaOlustur, { sinif: 'iki' }),
+  dugme('İptal', () => { if (!dunyalar.length) yol.pop(); geri() }, { sinif: 'iki' }))
+}
+CIZ.dunya = () => {
+  const d = dunyalar.find(x => x.klasor === seciliDunya)
+  if (!d) return geri()
+  const g = el('input', { value: d.ad, maxlength: 40, autocomplete: 'off', enterkeyhint: 'done', onkeydown: birak })
+  ekranKur('dunya', 'Dünyayı Düzenle', el('div', { sinif: 'form' }, el('div', {},
+    alan('Dünya Adı', g),
+    dugme('Zip Olarak İndir', async e => {
+      const b = e.target
+      b.disabled = true
+      b.textContent = 'Hazırlanıyor...'
+      try { await dosyaKaydet(await dunyaZip(d.klasor), dosyaAdi(d.ad) + '.zip') } catch (h) { bildir('İndirilemedi', h.message) }
+      b.disabled = false
+      b.textContent = 'Zip Olarak İndir'
+    }),
+    el('p', {}, `Sürüm: ${d.surum ?? 'bilinmiyor'}, ${mb(d.boy)}`))),
+  dugme('Kaydet', async () => {
+    const ad = g.value.trim()
+    if (ad && ad !== d.ad) try { await dunyaAdlandir(d.klasor, ad); await dunyalariYenile() } catch (h) { return bildir('Kaydedilemedi', h.message) }
+    geri()
+  }, { sinif: 'iki' }),
+  dugme('İptal', geri, { sinif: 'iki' }))
+}
 
 // ---- sunucular
 const sunucuDurum = {}
+let seciliSunucu
+const kisaAdres = ip => ip.replace(/^wss?:\/\//, '')
 /** yalnız aynı ağdan ulaşılan adres: dışarıdaki aracı sunucu ve durum sorgusu göremez */
 const evAgi = ip => /^(localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)|\.local(:\d+)?$/i.test(ip)
+const RENK = { 0: '#000', 1: '#00a', 2: '#0a0', 3: '#0aa', 4: '#a00', 5: '#a0a', 6: '#fa0', 7: '#aaa', 8: '#555', 9: '#55f', a: '#5f5', b: '#5ff', c: '#f55', d: '#f5f', e: '#ff5', f: '#fff' }
+/** § işaretli sunucu yazısı -> renkli satırlar */
+const renkliYazi = ham => ham.replace(/§x((?:§[\da-f]){6})/gi, (_, r) => '§#' + r.replace(/§/g, '')).split('\n').slice(0, 2).map(satir => {
+  const s = el('span')
+  let renk, kalin = false
+  for (const p of satir.trim().split(/(§#[\da-f]{6}|§.)/i)) {
+    if (p[0] !== '§') { if (p) s.append(el('span', { style: `${renk ? `color:${renk};` : ''}${kalin ? 'font-weight:700' : ''}` }, p)); continue }
+    const k = p[1].toLowerCase()
+    if (k === '#') { renk = p.slice(1); kalin = false } else if (RENK[k]) { renk = RENK[k]; kalin = false } else if (k === 'l') kalin = true
+    else if (k === 'r') { renk = undefined; kalin = false }
+  }
+  return s
+})
 const durumAl = async ip => {
   if (ip in sunucuDurum) return
-  sunucuDurum[ip] = ', bakılıyor…'
-  try {
-    const r = await fetch(`https://api.mcstatus.io/v2/status/java/${encodeURIComponent(ip)}`, { signal: AbortSignal.timeout(9000) })
-    const d = await r.json()
-    sunucuDurum[ip] = d.online ? `, açık, ${d.players?.online ?? '?'}/${d.players?.max ?? '?'} kişi` : ', kapalı görünüyor'
-  } catch { sunucuDurum[ip] = '' }
-  const s = document.querySelector(`[data-durum="${CSS.escape(ip)}"]`)
-  if (s) s.textContent = sunucuDurum[ip]
+  sunucuDurum[ip] = { hal: 'bakiliyor' }
+  let d
+  try { d = await (await fetch(`https://api.mcstatus.io/v2/status/java/${encodeURIComponent(ip)}`, { signal: AbortSignal.timeout(9000) })).json() } catch {}
+  sunucuDurum[ip] = !d ? {} : d.online ? { hal: 'acik', kisi: `${d.players?.online ?? '?'}/${d.players?.max ?? '?'}`, yazi: d.motd?.raw ?? d.motd?.clean ?? '', simge: /^data:image\/png;base64,/.test(d.icon) ? d.icon : undefined } : { hal: 'kapali' }
+  if (simdiki === 'sunucular' && yuk.hidden) CIZ.sunucular()
 }
+const surumSec = deger => {
+  const s = el('select', { sinif: 'd', 'aria-label': 'Sürüm' }, el('option', { value: '' }, 'Sürüm: Otomatik'), ...TUM_SURUMLER.map(v => el('option', { value: v }, `Sürüm: ${v}`)))
+  s.value = deger ?? ''
+  return s
+}
+const adresAl = yazi => {
+  const adres = yazi.trim().replace(/^https?:\/\//, '').replace(/\/$/, '')
+  if (!/^(wss?:\/\/)?[\w.-]+\.[\w-]+(:\d+)?(\/\S*)?$/.test(adres)) throw new Error('Adres “oyna.ornek.com” ya da “oyna.ornek.com:25566” gibi olmalı.')
+  if (evAgi(adres) && location.protocol === 'https:') throw new Error('Bu adres yalnız ev ağında çalışır. Sunucunun internete açık adresini yaz.')
+  return adres
+}
+const adresGirdisi = deger => el('input', { value: deger ?? '', placeholder: 'oyna.ornek.com', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', inputmode: 'url' })
 const sunucuDuzenle = async s => {
-  const ad = el('input', { value: s?.ad ?? '', maxlength: 40, placeholder: 'İstersen', autocomplete: 'off' })
-  const ip = el('input', { value: s?.ip ?? '', placeholder: 'oyna.ornek.com', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', inputmode: 'url' })
-  const surum = el('select', {}, el('option', { value: '' }, 'Otomatik'), ...TUM_SURUMLER.map(v => el('option', { value: v }, v)))
-  surum.value = s?.surum ?? ''
-  const c = await pencere(s ? 'Sunucuyu düzenle' : 'Sunucu ekle', [alan('Adres', ip), alan('Sürüm', surum), alan('Ad', ad)], {
-    tamam: 'Kaydet',
+  const ad = el('input', { value: s?.ad ?? '', maxlength: 40, placeholder: 'Minecraft Sunucusu', autocomplete: 'off' }), ip = adresGirdisi(s?.ip), surum = surumSec(s?.surum)
+  if (await pencere(s ? 'Sunucuyu Düzenle' : 'Sunucu Ekle', [alan('Sunucu Adı', ad), alan('Sunucu Adresi', ip), surum], {
+    tamam: 'Bitti',
     onTamam: () => {
-      const adres = ip.value.trim().replace(/^https?:\/\//, '').replace(/\/$/, '')
-      if (!/^(wss?:\/\/)?[\w.-]+\.[\w-]+(:\d+)?(\/\S*)?$/.test(adres)) throw new Error('Adres "oyna.ornek.com" ya da "oyna.ornek.com:25566" gibi olmalı.')
-      if (evAgi(adres) && location.protocol === 'https:') throw new Error('Bu adres yalnız ev ağında çalışır, buradan ulaşılamaz. Sunucunun internete açık adresini yaz.')
-      const yeni = { ad: ad.value.trim(), ip: adres, surum: surum.value }
+      const yeni = { ad: ad.value.trim(), ip: adresAl(ip.value), surum: surum.value }
       if (s) Object.assign(s, yeni); else durum.sunucular.unshift(yeni)
+      seciliSunucu = yeni.ip
       kaydet()
     },
-  })
-  if (c) sunuculariCiz()
+  })) CIZ.sunucular()
 }
-let acikSunucu
+const adreseBaglan = async () => {
+  const ip = adresGirdisi(durum.sonAdres), surum = surumSec()
+  if (await pencere('Doğrudan Bağlan', [alan('Sunucu Adresi', ip), surum], { tamam: 'Sunucuya Katıl', onTamam: () => { durum.sonAdres = adresAl(ip.value); kaydet() } })) baslat({ kind: 'server', ip: durum.sonAdres, version: surum.value || undefined })
+}
 const davetAc = adres => {
   let u
   try { u = new URL(adres) } catch { return }
@@ -1741,71 +1814,70 @@ const davetAc = adres => {
   return id ? { kind: 'invite', id, version: u.searchParams.get('peerVersion') ?? undefined, relay: u.searchParams.get('server') ?? undefined } : undefined
 }
 const davetSor = async () => {
-  const g = el('input', { placeholder: UYGULAMA ? 'blokweb://davet?connectPeer=…' : 'https://…?connectPeer=…', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', inputmode: 'url' })
+  const g = el('input', { placeholder: UYGULAMA ? 'blokweb://davet?connectPeer=...' : 'https://...?connectPeer=...', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', inputmode: 'url' })
   let davet
-  if (await pencere('Davet linki', [el('p', { sinif: 'soluk' }, 'Arkadaşın dünyasındayken duraklat menüsünden davet linki alıp sana gönderir.'), alan('Link', g)], {
+  if (await pencere('Davet Linki', [el('p', {}, 'Arkadaşın dünyasındayken duraklat menüsünden davet linki alıp sana gönderir.'), alan('Link', g)], {
     tamam: 'Katıl',
     onTamam: () => { davet = davetAc(g.value.trim()); if (!davet) throw new Error('Bu bir davet linki değil. Linkin tamamını yapıştır.') },
-  })) baslat(davet, Math.max(0, yakinKatman(davet.version)))
+  })) baslat(davet)
 }
-const sunuculariCiz = () => {
-  const kutu = $('#sunucular > div'), bas = el('h2', { sinif: 'piksel' }, 'Sunucular')
-  if (KAPALI) {
-    kutu.replaceChildren(bas,
-      el('p', {}, 'Bu sayfa internete bağlanamaz, o yüzden sunucular burada açılmaz. Tek oyunculu dünyalar çalışır.'),
-      el('p', { style: 'margin-top:12px' }, 'Sunucular ve kendiliğinden inen Minecraft dokuları BlokWeb’in kendi sitesinde çalışır. Siteyi yayınlamak için gönderdiğim blokweb-site.zip dosyasını kullan.'))
-    return
-  }
-  const satir = (s, sabit) => {
-    const acikMi = acikSunucu === s.ip
+CIZ.sunucular = () => {
+  if (KAPALI) return ekranKur('sunucular', 'Çok Oyunculu', liste('Sunucular', [], not('Bu önizleme internete bağlanamaz, sunucular burada açılmaz.'), not(`Sunuculara girmek için sitenin kendisini aç: ${SITE}`)), dugme('Geri', geri, { sinif: 'tam' }))
+  const hepsi = [...durum.sunucular, ...HAZIR_SUNUCULAR.filter(h => !durum.sunucular.some(s => s.ip === h.ip))]
+  const secili = hepsi.find(s => s.ip === seciliSunucu) ?? hepsi[0], benim = durum.sunucular.includes(secili)
+  const katil = s => baslat({ kind: 'server', ip: s.ip, version: s.surum || undefined })
+  ekranKur('sunucular', 'Çok Oyunculu', liste('Sunucular', hepsi.map(s => {
     const ws = /^wss?:/.test(s.ip)
     if (!ws && !evAgi(s.ip)) durumAl(s.ip)
-    return el('section', { sinif: 'satir' },
-      el('button', { type: 'button', 'aria-expanded': String(acikMi), onclick: () => { acikSunucu = acikMi ? undefined : s.ip; sunuculariCiz() } }, simge('pusula'), el('span', { sinif: 'bilgi' },
-        el('h3', {}, s.ad || s.ip.replace(/^wss?:\/\//, '')),
-        el('span', { sinif: 'soluk' }, [s.ad && s.ip.replace(/^wss?:\/\//, ''), s.surum || 'sürüm otomatik'].filter(Boolean).join(', ')),
-        el('span', { sinif: 'soluk', 'data-durum': s.ip }, sunucuDurum[s.ip] ?? ''))),
-      acikMi && el('div', { sinif: 'sira' },
-        el('button', { type: 'button', sinif: 'dugme ana', onclick: () => baslat({ kind: 'server', ip: s.ip, version: s.surum || undefined }, Math.max(0, yakinKatman(s.surum))) }, 'Bağlan'),
-        !sabit && el('button', { type: 'button', sinif: 'dugme', onclick: () => sunucuDuzenle(s) }, 'Düzenle'),
-        !sabit && el('button', { type: 'button', sinif: 'dugme tehlike', onclick: () => { durum.sunucular = durum.sunucular.filter(x => x !== s); kaydet(); sunuculariCiz() } }, 'Kaldır')))
-  }
-  kutu.replaceChildren(bas,
-    el('p', { sinif: 'soluk' }, 'Adresini bildiğin Java sunucusuna bağlan. Crackli sunucular ilk girişte kayıt ister, pencere kendiliğinden açılır.' + (UYGULAMA ? '' : ' Bağlantı başkalarının işlettiği ücretsiz bir aracı sunucudan geçer, o yüzden başka yerde kullanmadığın bir şifre seç.')),
-    el('div', { sinif: 'sira' }, el('button', { type: 'button', sinif: 'dugme ana', onclick: () => sunucuDuzenle() }, 'Sunucu ekle'), el('button', { type: 'button', sinif: 'dugme', onclick: davetSor }, 'Davet linkiyle katıl')),
-    el('div', { sinif: 'liste' }, ...durum.sunucular.map(s => satir(s)), ...HAZIR_SUNUCULAR.map(s => satir(s, true))))
+    const d = sunucuDurum[s.ip] ?? {}, yazilar = d.hal === 'acik' && d.yazi.trim() ? renkliYazi(d.yazi) : []
+    if (!yazilar.length) yazilar.push(d.hal === 'bakiliyor' ? 'Bakılıyor...' : d.hal === 'kapali' ? el('span', { sinif: 'uyari' }, 'Sunucuya ulaşılamıyor') : ws ? 'Tarayıcı sunucusu' : s.ad ? kisaAdres(s.ip) : 'Java sunucusu')
+    if (yazilar.length < 2) yazilar.push(s.surum ? `Sürüm: ${s.surum}` : s.ad && yazilar[0] !== kisaAdres(s.ip) ? kisaAdres(s.ip) : '')
+    const sinyal = { acik: 'ping_5', kapali: 'ping_yok', bakiliyor: 'pinging_3' }[d.hal]
+    return kayit({ secili: s === secili, gir: true, simge: el('img', { src: d.simge ?? arayuz.sunucu, alt: '' }), sec: () => { if (s === secili) return katil(s); seciliSunucu = s.ip; CIZ.sunucular() } },
+      el('span', { sinif: 'ust' }, el('b', {}, s.ad || kisaAdres(s.ip)), d.kisi && el('span', {}, d.kisi), sinyal && el('i', { sinif: 'sinyal', style: `background-image:url(${arayuz[sinyal]})` })), ...yazilar)
+  }), not('Crackli sunucular ilk girişte kayıt ister, pencere kendiliğinden açılır.' + (UYGULAMA ? '' : ' Bağlantı başkalarının işlettiği ücretsiz bir aracı sunucudan geçer, o yüzden başka yerde kullanmadığın bir şifre seç.'))),
+  dugme('Sunucuya Katıl', () => katil(secili), { sinif: 'tam', kapali: !secili }),
+  dugme('Doğrudan Bağlan', adreseBaglan),
+  dugme('Sunucu Ekle', () => sunucuDuzenle()),
+  dugme('Davet Linki', davetSor),
+  dugme('Düzenle', () => sunucuDuzenle(secili), { kapali: !benim }),
+  dugme('Sil', async () => {
+    if (!await pencere('Bu sunucuyu listeden silmek istediğine emin misin?', el('p', {}, secili.ad || kisaAdres(secili.ip)), { tamam: 'Sil' })) return
+    durum.sunucular = durum.sunucular.filter(x => x !== secili)
+    kaydet()
+    CIZ.sunucular()
+  }, { kapali: !benim }),
+  dugme('Yenile', () => { for (const k of Object.keys(sunucuDurum)) delete sunucuDurum[k]; CIZ.sunucular() }),
+  dugme('Geri', geri, { sinif: 'son' }))
 }
 
-// ---- ayarlar
-const ayarlariCiz = () => {
-  const kutu = $('#ayarlar > div'), a = durum.ayar
-  const kaydirma = (ad, deger, enAz, enCok, adim, yaz, sec) => {
-    const cikti = el('output', { sinif: 'piksel' }, yaz(deger))
-    const doldur = g => g.style.setProperty('--dolu', (g.value - enAz) / (enCok - enAz) * 100 + '%')
-    const g = el('input', { type: 'range', min: enAz, max: enCok, step: adim, value: deger, oninput: () => { cikti.textContent = yaz(+g.value); doldur(g); sec(+g.value); kaydet() } })
-    doldur(g)
-    return el('label', { sinif: 'kaydirma' }, el('span', {}, ad), cikti, g)
-  }
-  kutu.replaceChildren(
-    el('h2', { sinif: 'piksel' }, 'Ayarlar'),
-    el('section', { sinif: 'satir', style: 'margin:14px 0 6px' }, el('button', { type: 'button', onclick: adDegistir }, simge('etiket'), el('span', { sinif: 'bilgi' }, el('span', { sinif: 'soluk' }, 'Oyuncu adı'), el('h3', {}, durum.ad)), el('span', {}, 'Değiştir'))),
-    kaydirma('Görüş mesafesi', a.renderDistance, 2, 12, 1, x => x + ' chunk', x => { a.renderDistance = x }),
-    kaydirma('Ses', a.volume, 0, 100, 5, x => '%' + x, x => { a.volume = x }),
-    kaydirma('Bakış hızı', a.mouseSensX, 10, 100, 5, x => '%' + x, x => { a.mouseSensX = x }),
-    ...[DOKUNMATIK && kaydirma('Tuş boyutu', Math.round((a.touchControlsSize?.joystick ?? 60) / TUS.joystick * 10) / 10, .8, 2, .1, x => '%' + Math.round(x * 100), x => { a.touchControlsSize = tusBoyu(x) })].filter(Boolean),
-    ...[window.EKRAN && el('div', { sinif: 'kaydirma' }, el('span', {}, 'Oyunda ekran'), dugmeSec([[true, 'Yatay'], [false, 'Telefona göre']], durum.yatay !== false, y => { durum.yatay = y; kaydet(); ayarlariCiz() }, 'Oyunda ekran'))].filter(Boolean),
-    el('p', { sinif: 'soluk', style: 'margin-top:12px' }, 'Görüş mesafesini artırınca telefon daha çok ısınır. Grafik ve tuş ayarlarının tamamı oyunun içinde, duraklat menüsünde.'),
-    el('h3', { style: 'margin-top:26px' }, 'Minecraft dokuları'), dokuBolumu(),
-    el('div', { sinif: 'sira', style: 'margin-top:30px' }, el('a', { sinif: 'dugme', href: 'LISANSLAR.txt', target: '_blank', rel: 'noopener' }, 'Lisanslar'), !KAPALI && el('a', { sinif: 'dugme', href: 'kaynak.zip', download: 'blokweb-kaynak.zip' }, 'Kaynak kod'), !KAPALI && el('a', { sinif: 'dugme', href: 'oyun.html#menu' }, 'Eski menü')),
-    el('p', { sinif: 'soluk', style: 'margin-top:16px' }, 'Resmî bir Minecraft ürünü değildir. Mojang ya da Microsoft tarafından onaylanmamıştır, onlarla bağlantısı yoktur.'))
+// ---- seçenekler
+const SITE = 'msnmz4242.github.io/blokweb'
+const SHADER = [['vanilla', 'Kapalı'], ['default', 'Hafif'], ['maximum', 'Tam']]
+CIZ.secenekler = () => {
+  const a = durum.ayar
+  ekranKur('secenekler', 'Seçenekler', el('div', { sinif: 'form' }, el('div', { sinif: 'ikili' },
+    surgu('Ses', a.volume, 0, 100, 5, x => x ? '%' + x : 'Kapalı', x => { a.volume = x }),
+    surgu('Görüş Mesafesi', a.renderDistance, 2, 12, 1, x => x + ' chunk', x => { a.renderDistance = x }),
+    surgu('Bakış Hızı', a.mouseSensX, 10, 100, 5, x => '%' + x, x => { a.mouseSensX = x }),
+    DOKUNMATIK && surgu('Tuş Boyutu', Math.round((a.touchControlsSize?.joystick ?? 60) / TUS.joystick * 10) / 10, .8, 2, .1, x => '%' + Math.round(x * 100), x => { a.touchControlsSize = tusBoyu(x) }),
+    cevir('Shader', SHADER, () => a.shader, s => { a.shader = s }),
+    window.EKRAN && cevir('Oyunda Ekran', [[true, 'Yatay'], [false, 'Telefona göre']], () => durum.yatay !== false, y => { durum.yatay = y }),
+    dugme('Oyuncu Adı...', adDegistir),
+    dugme('Dokular...', () => git('dokular')),
+    !KAPALI && el('a', { sinif: 'd', href: 'oyun.html#menu' }, 'Eski Menü'),
+    dis('Lisanslar', 'LISANSLAR.txt', { sinif: 'd' }),
+    !KAPALI && el('a', { sinif: 'd', href: 'kaynak.zip', download: 'blokweb-kaynak.zip' }, 'Kaynak Kod'),
+    el('p', { sinif: 'tam' }, 'Shader gölge ve ışık efekti ekler, telefonu ısıtır. Tuş düzeni ve öbür ayarlar oyunun içinde, duraklat menüsünde.'))),
+  dugme('Bitti', geri, { sinif: 'tam' }))
 }
 
 // ---- Minecraft dokuları (okuma ve kurma: dokular.js)
 let dokuBilgi // kurulu dokuların künyesi
+let eskiBilgi // site yenilenince geçersiz kalmış kurulum
 let dokuIs // süren kurulum: { yazi, oran, soz }
 let dokuHata
-const dokuVar = () => !!dokuBilgi && durum.doku !== false
-/** kurulumu başlatır; pencere kapansa da arkada sürer */
+/** kurulumu başlatır; ekran değişse de arkada sürer */
 const dokuBaslat = is => {
   if (dokuIs) return
   const bu = dokuIs = { yazi: 'Başlıyor', oran: 0 }
@@ -1814,102 +1886,176 @@ const dokuBaslat = is => {
     try {
       navigator.storage?.persist?.().catch(() => {})
       dokuBilgi = await is((yazi, oran) => { Object.assign(bu, { yazi, oran }); for (const k of document.querySelectorAll('.doku')) k.goster() })
-      durum.doku = true
-      kaydet()
     } catch (h) {
       console.warn('dokular kurulamadı', h)
-      dokuHata = h?.name === 'QuotaExceededError' ? 'Cihazda yer kalmadı. Biraz yer açıp tekrar dene.' : h?.name === 'NotReadableError' ? 'Dosya okunamadı. Dosyayı telefonun kendi klasörüne taşıyıp tekrar seç.' : h instanceof TypeError ? 'Mojang’ın sunucusuna ulaşılamadı. İnternetini kontrol edip tekrar dene.' : h.message
+      dokuHata = h?.name === 'QuotaExceededError' ? 'Cihazda yer kalmadı. Biraz yer açıp tekrar dene.' : h?.name === 'NotReadableError' ? 'Dosya okunamadı. Dosyayı telefonun kendi klasörüne taşıyıp tekrar seç.' : h?.name === 'InvalidStateError' || h?.name === 'SecurityError' ? 'Tarayıcı bu siteye kayıt izni vermiyor. Gizli sekmeden çıkıp tekrar dene.' : h instanceof TypeError ? 'Mojang’ın sunucusuna ulaşılamadı. İnternetini kontrol edip tekrar dene.' : h.message
     }
     dokuIs = undefined
-    await dokuDegisti()
+    if (!dokuHata) await arayuzKur().catch(h => console.warn('arayüz kurulamadı', h))
+    if (!dokuHata && simdiki === 'kurulum') kuruldu()
+    else dokuYenile()
   })()
   dokuYenile()
 }
-const dokuBolumu = () => {
+const dokuYenile = () => { for (const k of document.querySelectorAll('.doku')) k.yenile() }
+const dokuBolumu = zorunlu => {
   const kutu = el('div', { sinif: 'doku' })
   const dosya = el('input', { type: 'file', hidden: true, multiple: true, onchange: e => { // android .xapk türünü tanımaz, o yüzden süzgeç yok
     const L = [...e.target.files]
     if (L.length) dokuBaslat(y => dokuKur(L.map(blobKaynak), L[0].name, y))
   } })
-  const durumYazi = el('p', { sinif: 'soluk', role: 'status' }), dolu = el('i'), cubuk = el('div', { sinif: 'cubuk' }, dolu)
+  const durumYazi = el('p', { role: 'status' }), dolu = el('i'), cubuk = el('div', { sinif: 'cubuk' }, dolu)
   kutu.goster = () => {
     if (!dokuIs) return
-    if (!cubuk.isConnected) kutu.yenile()
-    durumYazi.textContent = dokuIs.yazi + (/\d$/.test(dokuIs.yazi) ? '' : '…')
+    if (!cubuk.isConnected) return kutu.yenile()
+    durumYazi.textContent = dokuIs.yazi + (/(\d|MB)$/.test(dokuIs.yazi) ? '' : '...')
     dolu.style.width = Math.round(dokuIs.oran * 100) + '%'
   }
   kutu.yenile = () => {
-    const tus = (yazi, ana, yap) => el('button', { type: 'button', sinif: ana ? 'dugme ana' : 'dugme', onclick: yap }, yazi)
-    const indirTusu = yazi => !KAPALI && tus(yazi, true, () => dokuBaslat(dokuIndir))
-    const secTusu = (yazi, ana) => tus(yazi, ana, () => dosya.click())
-    const yukluTusu = window.YUKLU_MINECRAFT && tus('Yüklü Minecraft’tan al', false, () => dokuBaslat(async y => { // yalnız BlokWeb uygulamasında
+    const p = (...y) => el('p', {}, ...y), soluk = (...y) => el('p', { sinif: 'soluk' }, ...y)
+    const indirTusu = yazi => !KAPALI && dugme(yazi, () => dokuBaslat(dokuIndir))
+    const secTusu = dugme(KAPALI ? 'Minecraft Dosyamı Seç' : 'Kendi Dosyamdan Al', () => dosya.click())
+    const yukluTusu = window.YUKLU_MINECRAFT && dugme('Yüklü Minecraft’tan Al', () => dokuBaslat(async y => { // yalnız BlokWeb uygulamasında
       const L = await window.YUKLU_MINECRAFT()
       if (!L.length) throw new Error('Bu telefonda Minecraft yüklü değil.')
       return dokuKur(L.map(x => adresKaynak(x.adres, x.boy)), 'Telefondaki Minecraft', y)
     }))
+    const lisans = soluk('Dokular Mojang’a aittir. İndirirsen ', dis('Minecraft lisansını', 'https://www.minecraft.net/eula'), ' kabul etmiş ve oyuna sahip olduğunu onaylamış olursun.')
     const icerik = []
-    if (dokuIs) icerik.push(durumYazi, cubuk)
-    else if (dokuBilgi) {
-      const n = (dokuBilgi.karo + dokuBilgi.tek).toLocaleString('tr')
-      durumYazi.textContent = dokuBilgi.tur === 'mojang' ? `${n} Minecraft dokusu kuruldu. Eski sürümler kendi dönemlerinin dokusunu kullanır.` : `${dokuBilgi.ad} dosyasından ${n} doku kuruldu.`
-      icerik.push(durumYazi, el('div', { sinif: 'sira' }, dugmeSec([[true, 'Minecraft'], [false, 'BlokWeb']], durum.doku !== false, d => { durum.doku = d; kaydet(); dokuDegisti() }, 'Doku takımı'),
-        dokuBilgi.tur !== 'mojang' && !KAPALI && tus('Mojang’dan indir', false, () => dokuBaslat(dokuIndir)), secTusu(dokuBilgi.tur === 'mojang' ? 'Dosyadan al' : 'Başka dosya seç'),
-        el('button', { type: 'button', sinif: 'dugme tehlike', onclick: async () => { await dokuSil(); dokuBilgi = undefined; dokuDegisti() } }, 'Sil')))
-    } else if (KAPALI) {
-      durumYazi.textContent = 'Minecraft’ın .apk, .xapk, .zip ya da .jar dosyasını seç. Dosya telefonundan çıkmaz, yalnız dokuları okunur.'
-      icerik.push(durumYazi, el('div', { sinif: 'sira' }, secTusu('Minecraft dosyasını seç', true)))
-    } else {
-      durumYazi.textContent = 'Dokular Mojang’ın sunucusundan bu cihaza bir kez iner, yaklaşık 3 MB.'
-      icerik.push(durumYazi, el('p', { sinif: 'soluk' }, 'Dokular Mojang’a ait. İndirirsen ', el('a', { href: 'https://www.minecraft.net/eula', target: '_blank', rel: 'noopener' }, 'Minecraft lisansını'), ' kabul etmiş ve oyuna sahip olduğunu onaylamış olursun.'),
-        el('div', { sinif: 'sira' }, indirTusu('İndir ve kur'), yukluTusu, secTusu('Kendi dosyamdan al')))
+    if (dokuIs) icerik.push(p(zorunlu ? 'Minecraft’ın dokuları bu cihaza kuruluyor. Bir dahaki girişte beklemezsin.' : 'Dokular yenileniyor.'), durumYazi, cubuk)
+    else {
+      if (dokuHata) icerik.push(el('p', { sinif: 'uyari', role: 'alert' }, dokuHata))
+      if (!zorunlu && dokuBilgi) {
+        const n = (dokuBilgi.karo + dokuBilgi.tek).toLocaleString('tr')
+        icerik.push(p(dokuBilgi.tur === 'mojang' ? `${n} Minecraft dokusu kurulu. Eski sürümler kendi dönemlerinin dokusunu kullanır.` : `${dokuBilgi.ad} dosyasından ${n} doku kurulu.`), indirTusu(dokuBilgi.tur === 'mojang' ? 'Yeniden İndir' : 'Mojang’dan İndir'), yukluTusu, secTusu)
+      } else if (KAPALI) icerik.push(p('Bloklar, canlılar ve menüler Minecraft’taki gibi görünsün diye Minecraft’ın .apk, .xapk, .zip ya da .jar dosyasını seç.'), soluk('Dosya telefonundan çıkmaz, yalnız dokuları okunur.'), secTusu, zorunlu && dugme('Dokusuz Devam Et', () => { durum.dokusuz = true; kaydet(); kuruldu() }))
+      else icerik.push(!dokuHata && p('Oyuna girmek için Minecraft’ın dokuları gerekiyor. Mojang’ın sunucusundan bir kez iner, yaklaşık 3 MB.'), lisans, indirTusu(dokuHata ? 'Tekrar Dene' : 'Kabul Et ve İndir'), yukluTusu, secTusu, zorunlu && dokuHata && eskiBilgi && dugme('Şimdilik Dokusuz Gir', () => kuruldu()))
     }
-    if (dokuHata && !dokuIs) icerik.splice(-1, 0, el('p', { role: 'alert', style: 'color:var(--tehlike)' }, dokuHata))
     kutu.replaceChildren(...icerik.filter(Boolean), dosya)
-    const kapa = kutu.closest('dialog')?.querySelector('[type=submit]')
-    if (kapa) {
-      kapa.textContent = dokuIs ? 'Arkada sürsün' : dokuBilgi ? 'Tamam' : 'Şimdi değil'
-      kapa.className = dokuBilgi && !dokuIs ? 'dugme ana' : 'dugme'
-    }
-    if (dokuIs) kutu.goster()
+    kutu.goster()
   }
   kutu.yenile()
   return kutu
 }
-/** bölümleri ve açık katmandaki bağı tazeler */
-const dokuYenile = () => {
-  for (const k of document.querySelectorAll('.doku')) k.yenile()
-  if (sekme === 'oyna' && duzen?.W) { magaraKur(acik); boyutla(acik) }
-}
-/** doku takımı değişti: launcher da onunla boyanır */
-const dokuDegisti = async () => {
-  await launcherBoya().catch(h => console.warn('launcher boyanamadı', h))
-  if (sekme === 'oyna' && duzen?.W) hepsiniCiz(); else if (duzen) duzen.W = 0
-  for (const k of document.querySelectorAll('.doku')) k.yenile()
-}
-const dokuPenceresi = () => {
-  const bolum = dokuBolumu(), kapandi = pencere('Minecraft dokuları', [el('p', {}, 'Bloklar, eşyalar, canlılar ve pencereler Minecraft’taki gibi görünür.'), bolum], { tamam: 'Tamam', vazgec: false })
-  bolum.yenile()
-  return kapandi
-}
-/** launcher'ın kendi çizimleri: kurulu doku varsa ondan, yoksa BlokWeb'inkiler */
-const launcherBoya = async () => {
-  let [d, s] = await Promise.all([resimYukle('launcher/doku.png'), resimYukle('launcher/deri.png')])
-  if (dokuVar()) {
-    const [a, b] = await Promise.all(['launcher-doku', 'textures/entity/player/wide/steve'].map(n => dokuDepo('readonly', x => x.get(n)).then(v => v && resimYukle(v)).catch(() => {})))
-    if (a && a.width === d.width && a.height === d.height) d = a
-    if (b && b.width === 64 && b.height === 64) s = b
+CIZ.dokular = () => ekranKur('dokular', 'Minecraft Dokuları', el('div', { sinif: 'form orta' }, dokuBolumu(false)), dugme('Bitti', geri, { sinif: 'tam' }))
+CIZ.kurulum = () => $('#kurulum .orta').replaceChildren(dokuBolumu(true))
+/** kurulum ekranı bitti: ana menü ve bekleyen davet ya da sunucu linki */
+const kuruldu = () => { yol.length = 0; goster('ana'); linkAc() }
+
+// ---- görüntüler: kurulu dokudan, yoksa sayfanın kendi çizimleri
+let arayuz = {}
+const arayuzKur = async () => {
+  doku = await resimYukle('launcher/doku.png')
+  const kurulu = {}
+  let yazi
+  if (dokuBilgi) {
+    const [ad, veri] = await Promise.all(['getAllKeys', 'getAll'].map(f => dokuDepo('readonly', d => d[f](IDBKeyRange.bound('arayuz/', 'arayuz0', false, true)))))
+    ad.forEach((k, i) => { if (typeof veri[i] === 'string') kurulu[k.slice(7)] = veri[i]; else if (k === 'arayuz/yazi') yazi = veri[i] })
+    const l = await dokuDepo('readonly', d => d.get('launcher-doku')).then(v => v && resimYukle(v)).catch(() => {})
+    if (l && l.width === doku.width && l.height === doku.height) doku = l
   }
-  doku = d
-  deri = s
-  figurHazirla()
-  const r = document.documentElement.style
-  r.setProperty('--d-bedrock', dokuAdresi(['bedrock'], 1, 1, .35))
-  r.setProperty('--d-duvar', dokuAdresi(['deepslate', 'deepslate', 'stone', 'tuff'], 6, 6, .84))
-  for (const b of $('#sekmeler').children) { $('.simge', b)?.remove(); b.prepend(simge(b.dataset.simge)) }
+  arayuz = { ...yedekArayuz(), ...kurulu, toprak: toprak() }
+  const r = document.documentElement
+  for (const a of ['zemin', 'liste', 'ust_cizgi', 'alt_cizgi']) if (!arayuz[a]) r.style.removeProperty('--g-' + a)
+  for (const [a, v] of Object.entries(arayuz)) r.style.setProperty('--g-' + a, `url(${v})`)
+  let harfli = false
+  if (yazi) try {
+    const f = await new FontFace('Harf', yazi).load()
+    for (const x of [...document.fonts]) if (x.family === 'Harf') document.fonts.delete(x)
+    document.fonts.add(f)
+    harfli = true
+  } catch (h) { console.warn('yazı tipi açılamadı', h) }
+  r.classList.toggle('harfli', harfli)
+  logoCiz($('.logo canvas'))
+  manzaraKur()
+}
+// ---- dönen manzara: bir kez çizilir, cihazda saklanır
+const MANZARA = 'a8', YUZ_YERI = [4, 0, 5, 1, 2, 3] // ön, sağ, arka, sol, üst, alt -> küp dokusunun yüzü
+let manzaraNo = 0, manzaraDon = 0, manzaraIs
+/** küpün içinden bakan küçük çizici; WebGL yoksa arkada düz gökyüzü kalır */
+const manzaraTuval = () => {
+  const cv = $('#arka canvas'), gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, powerPreference: 'low-power' })
+  if (!gl) return
+  const kur = () => {
+    const pr = gl.createProgram()
+    for (const [tur, kod] of [[gl.VERTEX_SHADER, 'attribute vec2 p;uniform vec2 o;uniform mat3 m;varying vec3 y;void main(){gl_Position=vec4(p,0.,1.);y=m*vec3(p*o,1.);}'], [gl.FRAGMENT_SHADER, '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nuniform samplerCube k;varying vec3 y;void main(){gl_FragColor=vec4(textureCube(k,y).rgb,1.);}']]) {
+      const s = gl.createShader(tur)
+      gl.shaderSource(s, kod)
+      gl.compileShader(s)
+      gl.attachShader(pr, s)
+    }
+    gl.linkProgram(pr)
+    gl.useProgram(pr)
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
+    gl.enableVertexAttribArray(0)
+    gl.vertexAttribPointer(gl.getAttribLocation(pr, 'p'), 2, gl.FLOAT, false, 0, 0)
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, gl.createTexture())
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_CUBE_MAP, k, v)
+    is.o = gl.getUniformLocation(pr, 'o')
+    is.m = gl.getUniformLocation(pr, 'm')
+  }
+  const is = {
+    /** altı yüz birden değişir */
+    koy (yuzler) {
+      yuzler.forEach((g, i) => gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + YUZ_YERI[i], 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, g))
+      is.dolu = true
+      cv.classList.add('var')
+      is.ciz()
+    },
+    ciz () {
+      if (!is.dolu) return
+      const oran = Math.min(1.5, devicePixelRatio || 1), w = Math.round(cv.clientWidth * oran), h = Math.round(cv.clientHeight * oran)
+      if (!w || !h) return
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h }
+      gl.viewport(0, 0, w, h)
+      const t = Math.tan(39 * Math.PI / 180) * Math.min(1, h / w * 1.5), a = manzaraDon, e = .16, [s, c, se, ce] = [Math.sin(a), Math.cos(a), Math.sin(e), Math.cos(e)]
+      gl.uniform2f(is.o, t * w / h, t)
+      gl.uniformMatrix3fv(is.m, false, [c, 0, -s, s * se, ce, c * se, s * ce, -se, c * ce]) // önce eğim, sonra dönüş
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+    },
+  }
+  kur()
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); is.dolu = false })
+  cv.addEventListener('webglcontextrestored', () => { kur(); manzaraKur() })
+  addEventListener('resize', () => is.ciz())
+  let son = 0
+  const adim = simdi => { // ana menüde döner; alt ekranlarda ve oyunda durur
+    requestAnimationFrame(adim)
+    const gecen = simdi - son
+    if (gecen < 30) return
+    son = simdi
+    if (simdiki !== 'ana' || !yuk.hidden || frame || SAKIN.matches || $('dialog')) return
+    manzaraDon += Math.min(100, gecen) * 2e-5
+    is.ciz()
+  }
+  requestAnimationFrame(adim)
+  return is
+}
+const manzaraKur = async () => {
+  manzaraIs ??= manzaraTuval()
+  if (!manzaraIs) return
+  const bu = ++manzaraNo
+  const cizdir = async boy => { const yuz = []; await manzaraCiz(boy, 7, (no, g) => { yuz[no] = g }); if (bu === manzaraNo) manzaraIs.koy(yuz); return yuz }
+  if (dokuBilgi) {
+    const k = await dokuDepo('readonly', d => d.get('arayuz/manzara')).catch(() => {})
+    if (k?.ad === MANZARA) try {
+      const yuz = await Promise.all(k.yuz.map(b => resimYukle(URL.createObjectURL(new Blob([b], { type: 'image/jpeg' })))))
+      if (bu === manzaraNo) manzaraIs.koy(yuz)
+      yuz.forEach(g => URL.revokeObjectURL(g.src))
+      return
+    } catch {}
+  }
+  await cizdir(224)
+  if (!dokuBilgi || bu !== manzaraNo) return
+  const yuz = await cizdir(innerWidth > 1000 ? 1024 : 768)
+  if (bu !== manzaraNo || yuz[0].width < 500) return
+  const veri = await Promise.all(yuz.map(g => new Promise((tamam, hata) => g.toBlob(b => b ? b.arrayBuffer().then(tamam, hata) : hata(new Error('resim')), 'image/jpeg', .9))))
+  if (bu === manzaraNo && !dokuIs) await dokuDepo('readwrite', d => d.put({ ad: MANZARA, yuz: veri }, 'arayuz/manzara'))
 }
 
 // ---- oyunu açma
-/** oyunun büyük dosyaları: launcher açılınca arkada iner, oyun sayfası buradan alır */
+/** oyunun büyük dosyaları: sayfa açılınca arkada iner, oyun buradan alır */
 const inen = new Map()
 let inis
 const indir = () => inis ??= (async () => {
@@ -1930,30 +2076,12 @@ const indir = () => inis ??= (async () => {
 })().catch(h => { inis = undefined; throw h })
 
 const IPUCU = DOKUNMATIK
-  ? ['Ekranın sol yarısına basıp sürükleyerek yürü.', 'Sağ yarıyı kaydırarak etrafına bak.', 'Ortadaki artının gösterdiği bloğu kırmak için sağ yarıya basılı tut.', 'Elindeki bloğu koymak için sağ yarıya kısaca dokun.', 'Telefonu yan çevirirsen daha rahat oynarsın.', 'Alttaki üç nokta envanteri açar.', 'Üstteki duraklat tuşundan çıkınca dünya kaydedilir.']
-  : ['W A S D ile yürü, fareyle bak, boşlukla zıpla.', 'Sol tık kırar, sağ tık koyar.', 'E envanteri açar, Esc duraklatır.', 'Yaratıcı kipte boşluğa iki kez basınca uçarsın.']
-let frame, sonBaslat
-const yuk = $('#yukleme')
-const ilerle = oran => yuk.style.setProperty('--yer', Math.round(52 + oran * (yuk.clientWidth - 40)) + 'px')
-const yuklemeGoster = i => {
-  const W = Math.ceil(innerWidth / K) + 1, s = tunelCiz(i, W, Math.max(4, Math.round(innerHeight * .46 / K))), kutu = $('#tunel')
-  const olcekle = (cv, h) => { cv.style.cssText = `position:absolute;left:0;top:0;width:${W * K}px;height:${h * K}px` }
-  olcekle(s.duvar, s.H)
-  olcekle(s.on, 2)
-  kutu.style.height = s.H * K + 'px'
-  const on = el('div', { sinif: 'on', style: `top:${s.ust * K}px;height:${2 * K}px` }, el('div', {}, s.on))
-  const kazici = el('div', { sinif: 'kazici', style: `top:${s.ust * K}px` }, govdeYan, el('div', { sinif: 'kol' }, kolYan))
-  kutu.replaceChildren(s.duvar, on, kazici)
-  yuk.classList.remove('bitti')
-  yuk.hidden = false
-  document.documentElement.style.setProperty('--renk', KATMAN[i].renk)
-  ilerle(0)
-}
+  ? ['Ekranın sol yarısına basıp sürükleyerek yürü.', 'Sağ yarıyı kaydırarak etrafına bak.', 'Ortadaki artının gösterdiği bloğu kırmak için sağ yarıya basılı tut.', 'Elindeki bloğu koymak için sağ yarıya kısaca dokun.', 'Yaratığa vurmak için artıyı üstüne getirip sağ yarıya dokun.', 'Telefonu yan çevirirsen daha rahat oynarsın.', 'Alttaki üç nokta envanteri açar.', 'Üstteki duraklat tuşundan çıkınca dünya kaydedilir.']
+  : ['W A S D ile yürü, fareyle bak, boşlukla zıpla.', 'Sol tık kırar, sağ tık koyar.', 'E envanteri açar, Esc duraklatır.', 'Yaratıcı modda boşluğa iki kez basınca uçarsın.']
+let sonBaslat
+const ilerle = oran => { $('.cubuk i', yuk).style.width = Math.round(oran * 100) + '%' }
 const yuklemeYaz = (baslik, sol, sag, ipucu) => {
-  if (baslik !== undefined) $('#yukleme h2').textContent = baslik
-  if (sol !== undefined) $('#yukleme .sol').textContent = sol
-  if (sag !== undefined) $('#yukleme .sag').textContent = sag
-  if (ipucu !== undefined) $('#yukleme .ipucu').textContent = ipucu
+  for (const [s, y] of [['h2', baslik], ['.sol', sol], ['.sag', sag], ['.ipucu', ipucu]]) if (y !== undefined) $(s, yuk).textContent = y
 }
 let ipucuSaati
 const kapat = () => {
@@ -1962,30 +2090,19 @@ const kapat = () => {
   window.blokweb = undefined
   frame?.remove()
   frame = undefined
+  document.body.classList.remove('oyunda')
 }
-const launcheraDon = async () => {
+const menuyeDon = async () => {
   kapat()
   ekranYonu(false)
   yuk.hidden = true
   $('#launcher').inert = false
-  document.documentElement.style.setProperty('--renk', KATMAN[acik].renk)
-  if (history.state?.oyunda) history.back()
-  const eski = secili?.klasor
+  const { start, klasor } = sonBaslat ?? {}
   await dunyalariYenile()
-  const d = dunyalar.find(x => x.klasor === (sonBaslat?.klasor ?? eski)) // en son oynanan seçili gelsin
-  if (d && yakinKatman(d.surum) >= 0) {
-    const i = yakinKatman(d.surum)
-    for (const li of liste.children) { li.removeAttribute('aria-current'); li.style.height = '' }
-    acik = i
-    if (KATMAN[i].surumler.includes(d.surum)) durum.surum = d.surum
-    liste.children[i].setAttribute('aria-current', 'true')
-    secili = d
-  } else secili = undefined
-  yeniDunya.ad = yeniDunya.tohum = ''
-  kaydet()
-  sekmeAc(sekme)
-  if (sekme === 'oyna') hepsiniCiz(); else duzen.W = 0
+  if (klasor && dunyalar.some(d => d.klasor === klasor)) { seciliDunya = klasor; if (start?.kind === 'newWorld') { yeniDunya.ad = yeniDunya.tohum = ''; kaydet() } }
+  if (klasor) { yol.length = 0; sicrama = SICRAMA[Math.floor(Math.random() * SICRAMA.length)]; goster('ana') } else goster(simdiki ?? 'ana') // dünyadan çıkınca ana menü, sunucudan çıkınca sunucu listesi
 }
+const vazgec = () => { if (!sonBaslat?.klasor) sonBaslat = undefined; return menuyeDon() }
 const hataGoster = (baslik, yazi) => {
   kapat()
   yuk.hidden = false
@@ -1993,24 +2110,24 @@ const hataGoster = (baslik, yazi) => {
   yuk.classList.add('hatali')
   yuklemeYaz(baslik, '', '', yazi)
   $('#tekrar').hidden = false
-  $('#vazgec').textContent = 'Geri dön'
+  $('#vazgec').textContent = 'Menüye Dön'
 }
 const ekranYonu = oyunda => window.EKRAN?.(oyunda && durum.yatay !== false) // yalnız uygulamada
-const baslat = async (start, i) => {
+const baslat = async start => {
   kapat()
   ekranYonu(true)
-  sonBaslat = { start, i }
-  const bu = sonBaslat
+  const bu = sonBaslat = { start }, uzak = start.kind === 'server' || start.kind === 'invite'
   $('#launcher').inert = true
-  yuk.classList.remove('hatali')
+  yuk.classList.remove('hatali', 'bitti')
+  yuk.hidden = false
   $('#tekrar').hidden = true
   $('#vazgec').textContent = 'Vazgeç'
-  yuklemeGoster(i)
+  gecmis()
+  ilerle(0)
   let n = Math.floor(Math.random() * IPUCU.length)
-  yuklemeYaz(start.kind === 'server' || start.kind === 'invite' ? 'Bağlanılıyor' : 'Dünya hazırlanıyor', '', '', IPUCU[n])
+  yuklemeYaz(uzak ? 'Sunucuya bağlanılıyor...' : start.kind === 'newWorld' ? 'Dünya oluşturuluyor...' : 'Dünya yükleniyor...', '', '', IPUCU[n])
   ipucuSaati = setInterval(() => yuklemeYaz(undefined, undefined, undefined, IPUCU[n = (n + 1) % IPUCU.length]), 6000)
-  // dosyalar daha inmediyse tünelin ilk bölümü indirmedir
-  let pay = 0
+  let pay = 0 // dosyalar daha inmediyse çubuğun ilk bölümü indirmedir
   if (dokuIs) { // oyun dokuları açılırken okur: kurulum bitsin
     yuklemeYaz(undefined, 'Dokular kuruluyor', '')
     await dokuIs.soz
@@ -2050,83 +2167,68 @@ const baslat = async (start, i) => {
       if (folder) window.blokweb.start = { kind: 'world', folder } // oyun sayfası kendini yenilerse aynı dünyayı açsın
       clearInterval(ipucuSaati)
       ilerle(1)
-      if (!history.state?.oyunda) history.pushState({ oyunda: true }, '')
       setTimeout(() => {
         yuk.classList.add('bitti')
-        setTimeout(() => { if (yuk.classList.contains('bitti')) yuk.hidden = true }, 300)
+        document.body.classList.add('oyunda')
+        setTimeout(() => { if (yuk.classList.contains('bitti')) { yuk.hidden = true; gecmis() } }, 300)
         frame?.contentWindow.focus()
       }, 150)
     },
-    failed: yazi => hataGoster(start.kind !== 'server' && start.kind !== 'invite' ? girildi ? 'Oyun durdu' : 'Dünya açılamadı' : girildi ? 'Bağlantı kesildi' : 'Bağlanılamadı', girildi ? yazi : yazi.replace(/^Sunucu bağlantısı kesildi\. Neden:\n/, '')),
-    left: () => setTimeout(launcheraDon),
+    failed: yazi => hataGoster(!uzak ? girildi ? 'Oyun durdu' : 'Dünya açılamadı' : girildi ? 'Bağlantı kesildi' : 'Sunucuya bağlanılamadı', girildi ? yazi : yazi.replace(/^Sunucu bağlantısı kesildi\. Neden:\n/, '')),
+    left: () => setTimeout(menuyeDon),
     settingsChanged: a => { Object.assign(durum.ayar, JSON.parse(JSON.stringify(a))); kaydet() },
   }
-  yuk.classList.remove('bitti')
   frame = el('iframe', { id: 'oyun', title: 'Oyun', src: 'oyun.html', allow: 'fullscreen; autoplay; gamepad; clipboard-read; clipboard-write; microphone; accelerometer; gyroscope; screen-wake-lock' })
   document.body.append(frame)
 }
 
-// geri tuşu oyunu kapatmasın, duraklatsın
-addEventListener('popstate', () => {
-  if (!frame || !yuk.hidden) return
-  history.pushState({ oyunda: true }, '')
-  try { frame.contentWindow.blokwebDuraklat?.() } catch {}
-})
-
 // ---- açılış
+/** linkle gelen davet ya da sunucu: dokular kurulduktan sonra sorulur */
+let link
+const linkAc = async () => {
+  const l = link
+  link = undefined
+  if (!l) return
+  const { davet, ip, surum } = l
+  if (await pencere(davet ? 'Davet' : 'Sunucu', el('p', {}, davet ? `Bir arkadaşın seni dünyasına çağırıyor${surum ? ` (${surum})` : ''}. Adın ${durum.ad} olarak görünecek.` : `${ip} sunucusuna ${durum.ad} adıyla bağlan.`), { tamam: davet ? 'Katıl' : 'Bağlan' })) baslat(davet || { kind: 'server', ip, version: surum || undefined })
+}
 const basla = async () => {
-  dokuBilgi = await dokuKunye()
-  await launcherBoya()
-  for (const b of $('#sekmeler').children) b.addEventListener('click', () => sekmeAc(b.dataset.sekme))
-  $('#basla').addEventListener('click', oyna)
+  olcekle()
+  addEventListener('resize', olcekle)
+  document.body.append(dunyaSec)
+  const k = await dokuDepo('readonly', d => d.get('kunye')).catch(() => {})
+  if (k?.duzen === DOKU_DUZENI) dokuBilgi = k; else eskiBilgi = k
+  for (const b of document.querySelectorAll('#ana [data-ac]')) b.addEventListener('click', { dunyalar: tekOyunculu, surumler: surumAc }[b.dataset.ac] ?? (() => git(b.dataset.ac)))
   $('#ad').addEventListener('click', adDegistir)
-  $('#vazgec').addEventListener('click', () => { const s = sonBaslat; sonBaslat = undefined; kapat(); if (s?.klasor) sonBaslat = s; launcheraDon() })
-  $('#tekrar').addEventListener('click', () => baslat(sonBaslat.klasor ? { kind: 'world', folder: sonBaslat.klasor } : sonBaslat.start, sonBaslat.i))
-  katmanlariKur()
-  duzenKur()
-  await Promise.all([dunyalariYenile(), document.fonts.load('44px Piksel'), document.fonts.load('44px Piksel', 'ığşİ'), document.fonts.load('15px Rubik')].map(x => Promise.resolve(x).catch(() => {})))
-  const son = dunyalar[0] // en son oynanan dünyadan devam
-  if (son && yakinKatman(son.surum) >= 0) {
-    acik = yakinKatman(son.surum)
-    for (const li of liste.children) li.removeAttribute('aria-current')
-    liste.children[acik].setAttribute('aria-current', 'true')
-    if (KATMAN[acik].surumler.includes(son.surum)) durum.surum = son.surum
-    secili = son
-  }
-  hepsiniCiz()
-  document.body.classList.add('hazir')
-  if (acik > 1) liste.children[acik].scrollIntoView({ block: 'center' })
-  let genislik = innerWidth
-  addEventListener('resize', () => {
-    if (innerWidth === genislik) return
-    genislik = innerWidth
-    if (frame || sekme !== 'oyna') duzen.W = 0
-    else hepsiniCiz()
-  })
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', gokYenile)
-  new MutationObserver(gokYenile).observe(document.documentElement, { attributeFilter: ['data-theme'] })
-  // oyunun dosyaları boş anda iner; veri tasarrufu açıksa Oyna'yı bekler
-  if (!navigator.connection?.saveData) setTimeout(() => indir().catch(() => {}), 700)
-  if (!KAPALI && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('service-worker.js').catch(() => {})
-  if (!KAPALI && !dokuBilgi && !durum.dokuSoruldu && navigator.onLine !== false) { // ilk açılış: dokuları bir kez öner
-    durum.dokuSoruldu = true
-    kaydet()
-    await dokuPenceresi()
-  }
-  // linkle gelen davet ya da sunucu
+  $('#vazgec').addEventListener('click', vazgec)
+  $('#tekrar').addEventListener('click', () => baslat(sonBaslat.klasor ? { kind: 'world', folder: sonBaslat.klasor } : sonBaslat.start))
+  await Promise.all([dunyalariYenile(), document.fonts.load('26px Piksel', 'Aığşİ')].map(x => Promise.resolve(x).catch(() => {})))
+  await arayuzKur()
   const sorgu = new URLSearchParams(location.search), davet = !KAPALI && davetAc(location.href), ip = !KAPALI && sorgu.get('ip')
   if (davet || ip) {
     history.replaceState(null, '', location.pathname)
-    const surum = davet ? davet.version : sorgu.get('version')
-    if (await pencere(davet ? 'Davet' : 'Sunucu', el('p', {}, davet ? `Bir arkadaşın seni dünyasına çağırıyor${surum ? ` (${surum})` : ''}. Adın ${durum.ad} olarak görünecek.` : `${ip} sunucusuna ${durum.ad} adıyla bağlan.`), { tamam: davet ? 'Katıl' : 'Bağlan' })) baslat(davet || { kind: 'server', ip, version: surum || undefined }, Math.max(0, yakinKatman(surum)))
+    link = { davet, ip, surum: davet ? davet.version : sorgu.get('version') }
+  }
+  if (dokuBilgi || (KAPALI && durum.dokusuz)) { goster('ana'); linkAc() } else {
+    goster('kurulum')
+    if (eskiBilgi?.tur === 'mojang' && !KAPALI) dokuBaslat(dokuIndir) // lisansı önceden kabul etmişti: liste yenilendi, kendiliğinden tazelenir
+  }
+  document.body.classList.add('hazir')
+  // oyunun dosyaları boş anda iner; veri tasarrufu açıksa oyuna girilmesini bekler
+  if (!navigator.connection?.saveData) setTimeout(() => indir().catch(() => {}), 700)
+  const sw = !KAPALI && location.protocol === 'https:' && navigator.serviceWorker
+  if (sw) {
+    if (sw.controller) sw.addEventListener('controllerchange', () => { if (!frame && yuk.hidden && !dokuIs && !$('dialog')) location.reload() }) // site yenilendi: eski sayfa açık kalmasın
+    sw.register('service-worker.js').catch(() => {})
   }
 }
+window.blokwebMenu = { don: a => { manzaraDon = a }, baslat, git, goster, durum, dunyalar: () => dunyalar, ekran: () => simdiki }
 basla().catch(h => {
   document.body.classList.add('hazir')
   console.error(h)
   yuk.hidden = false
   yuk.classList.add('hatali')
-  yuklemeYaz('Launcher açılamadı', '', '', 'Sayfayı yenile. Olmazsa internet bağlantını kontrol et.\n' + h.message)
+  yuklemeYaz('Menü açılamadı', '', '', 'Sayfayı yenile. Olmazsa internet bağlantını kontrol et.\n' + h.message)
 })
 
 })()</script>
