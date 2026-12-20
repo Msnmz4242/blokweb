@@ -1771,6 +1771,7 @@ const renkliYazi = ham => ham.replace(/§x((?:§[\da-f]){6})/gi, (_, r) => '§#'
   }
   return s
 })
+/** sorulan yer bazı korumalı sunucuları açıkken de göremiyor: "kapalı" demesine güvenilmez */
 const durumAl = async ip => {
   if (ip in sunucuDurum) return
   sunucuDurum[ip] = { hal: 'bakiliyor' }
@@ -1830,9 +1831,9 @@ CIZ.sunucular = () => {
     const ws = /^wss?:/.test(s.ip)
     if (!ws && !evAgi(s.ip)) durumAl(s.ip)
     const d = sunucuDurum[s.ip] ?? {}, yazilar = d.hal === 'acik' && d.yazi.trim() ? renkliYazi(d.yazi) : []
-    if (!yazilar.length) yazilar.push(d.hal === 'bakiliyor' ? 'Bakılıyor...' : d.hal === 'kapali' ? el('span', { sinif: 'uyari' }, 'Sunucuya ulaşılamıyor') : ws ? 'Tarayıcı sunucusu' : s.ad ? kisaAdres(s.ip) : 'Java sunucusu')
+    if (!yazilar.length) yazilar.push(d.hal === 'bakiliyor' ? 'Bakılıyor...' : d.hal === 'kapali' ? 'Durumu görünmüyor, girmeyi dene' : ws ? 'Tarayıcı sunucusu' : s.ad ? kisaAdres(s.ip) : 'Java sunucusu')
     if (yazilar.length < 2) yazilar.push(s.surum ? `Sürüm: ${s.surum}` : s.ad && yazilar[0] !== kisaAdres(s.ip) ? kisaAdres(s.ip) : '')
-    const sinyal = { acik: 'ping_5', kapali: 'ping_yok', bakiliyor: 'pinging_3' }[d.hal]
+    const sinyal = { acik: 'ping_5', bakiliyor: 'pinging_3' }[d.hal]
     return kayit({ secili: s === secili, gir: true, simge: el('img', { src: d.simge ?? arayuz.sunucu, alt: '' }), sec: () => { if (s === secili) return katil(s); seciliSunucu = s.ip; CIZ.sunucular() } },
       el('span', { sinif: 'ust' }, el('b', {}, s.ad || kisaAdres(s.ip)), d.kisi && el('span', {}, d.kisi), sinyal && el('i', { sinif: 'sinyal', style: `background-image:url(${arayuz[sinyal]})` })), ...yazilar)
   }), not('Crackli sunucular ilk girişte kayıt ister, pencere kendiliğinden açılır.' + (UYGULAMA ? '' : ' Bağlantı başkalarının işlettiği ücretsiz bir aracı sunucudan geçer, o yüzden başka yerde kullanmadığın bir şifre seç.'))),
